@@ -7,7 +7,8 @@
 #   RIPETIZIONI=1 GIRI=1 ./run_wf.sh 0.6      # prova corta
 #
 # Per ogni velocita' e ripetizione: sim pulita (headless), attesa del primo
-# messaggio vero su /wall_info, controllo che esista un solo controllore,
+# messaggio vero su /wall_info, controllo che nessun processo sia sopravvissuto
+# alla pulizia,
 # impostazione di v_nominal, registrazione, abilitazione per la durata
 # stimata dei giri, chiusura, esportazione in CSV.
 #
@@ -30,9 +31,15 @@ GIRO_A_040=105          # s per un giro a v_nominal = 0.40 m/s
 MARGINE=10              # s in piu' sulla durata stimata
 
 CONTROLLORE=/wall_follow_controller
-NODO="limo_wf/wall_follow_controller"     # percorso dell'eseguibile, per pgrep
 TOPIC="/scan /wall_info /cmd_vel /odom /odom_noisy /imu /imu_noisy /odometry/filtered"
 DATI=analisi/dati
+
+# Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
+# gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
+# Array e non stringa: "gz camera" contiene uno spazio.
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection
+          odom_noise imu_noise ekf_node rviz2 square_drive_test twist_watchdog
+          robot_state_publisher joint_state_publisher)
 
 cd "$WS" || { echo "workspace non trovato: $WS"; exit 1; }
 
@@ -41,24 +48,29 @@ source "$WS/install/setup.bash"
 
 mkdir -p "$DATI"
 
+# PID e riga di comando dei processi di PROCESSI ancora vivi, uno per riga.
+# Gli zombie (stato Z) sono esclusi: sono gia' morti e aspettano solo il padre.
+vivi() {
+    local p pid
+    for p in "${PROCESSI[@]}"; do
+        for pid in $(pgrep -f -- "$p" 2>/dev/null); do
+            case "$(ps -o stat= -p "$pid" 2>/dev/null)" in
+                Z*|"") continue ;;
+            esac
+            echo "$pid $(ps -o args= -p "$pid" 2>/dev/null)"
+        done
+    done | sort -u
+}
+
 # Ammazza tutto quello che una prova puo' lasciare in giro, e aspetta che
 # sia sparito davvero.  Ferma anche il daemon di ros2: tiene in memoria il
 # grafo della prova precedente, compresi i nodi gia' morti.
 pulisci() {
-    pkill -9 gzserver                 >/dev/null 2>&1
-    pkill -9 gzclient                 >/dev/null 2>&1
-    pkill -9 -f "gz camera"           >/dev/null 2>&1
-    pkill -9 -f "$NODO"               >/dev/null 2>&1
-    pkill -9 -f odom_noise            >/dev/null 2>&1
-    pkill -9 -f imu_noise             >/dev/null 2>&1
-    pkill -9 -f ekf_node              >/dev/null 2>&1
-    pkill -9 -f twist_watchdog        >/dev/null 2>&1
-    pkill -9 -f square_drive_test     >/dev/null 2>&1
-    pkill -9 -f wall_detection        >/dev/null 2>&1
-    pkill -9 -f robot_state_publisher >/dev/null 2>&1
-    pkill -9 -f joint_state_publisher >/dev/null 2>&1
-    local t=0
-    while pgrep -f "$NODO" >/dev/null 2>&1 || pgrep -f ekf_node >/dev/null 2>&1; do
+    local p t=0
+    for p in "${PROCESSI[@]}"; do
+        pkill -9 -f -- "$p" >/dev/null 2>&1
+    done
+    while [ -n "$(vivi)" ]; do
         sleep 1
         t=$((t + 1))
         [ "$t" -ge 10 ] && break
@@ -81,13 +93,6 @@ ferma() {
         fi
     done
     wait "$pid" 2>/dev/null
-}
-
-# Vero se esiste esattamente un processo con quel nome
-unico() {
-    local n
-    n=$(pgrep -c -f "$1" 2>/dev/null)
-    [ "${n:-0}" -eq 1 ]
 }
 
 trap 'echo; echo "interrotto"; ferma "$bag_pid"; ferma "$launch_pid"; pulisci; exit 130' INT TERM
@@ -122,6 +127,15 @@ for v in "$@"; do
         # --- pulizia e lancio
         echo "=== $nome (v_nominal $v, ${durata} s) ==="
         pulisci
+        # guardia contro gli orfani: dopo la pulizia non deve sopravvivere nessun
+        # processo del progetto, altrimenti la prova girerebbe accanto a nodi vecchi
+        # (es. un secondo controllore che comanda /cmd_vel)
+        orfani=$(vivi)
+        if [ -n "$orfani" ]; then
+            echo "    processi del progetto ancora vivi dopo la pulizia: prova annullata"
+            echo "$orfani" | sed 's/^/        /'
+            exit 1
+        fi
         : > "$log"
         {
             echo "data:     $(date '+%F %T')"
@@ -132,7 +146,7 @@ for v in "$@"; do
             echo "ATTENZIONE: albero sporco, modifiche non committate" | tee -a "$log"
         fi
         ros2 launch limo_wf_bringup sim.launch.py \
-            headless:=True noise_seed:="$k" >>"$log" 2>&1 </dev/null &
+            headless:=True noise_seed:="$k" rviz:=false >>"$log" 2>&1 </dev/null &
         launch_pid=$!
 
         # --- attesa del primo /wall_info
@@ -162,16 +176,6 @@ for v in "$@"; do
         done
         sleep 4            # margine perche' il robot si assesti a terra
         echo " ok"
-
-        # --- guardia contro i nodi orfani: si contano i PROCESSI
-        for p in "$NODO" wall_detection odom_noise imu_noise ekf_node; do
-            if ! unico "$p"; then
-                echo "    $p: non esattamente un processo, prova annullata"
-                pgrep -af "$p" 2>/dev/null
-                ferma "$launch_pid"; pulisci
-                exit 1
-            fi
-        done
 
         # --- velocita' nominale (il nodo rilegge i parametri a caldo)
         if ! ros2 param set "$CONTROLLORE" v_nominal "$v" >>"$log" 2>&1 </dev/null; then

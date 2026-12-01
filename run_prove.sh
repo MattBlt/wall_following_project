@@ -6,7 +6,7 @@
 #   ./run_prove.sh 1 2 3 4 5
 #
 # Per ogni seed: sim pulita (headless), attesa del primo messaggio vero
-# su /odom_noisy, controllo che esista un solo nodo odom_noise,
+# su /odom_noisy, controllo che nessun processo sia sopravvissuto alla pulizia,
 # registrazione, percorso, chiusura, esportazione in CSV.
 #
 # Le prove finiscono in analisi/dati/quadrato_<seed>/, il log in
@@ -22,32 +22,42 @@ ROS_SETUP="${ROS_SETUP:-/opt/ros/humble/setup.bash}"
 TIMEOUT_AVVIO=90        # s per vedere il primo messaggio su /odom_noisy
 TIMEOUT_PERCORSO=300    # s oltre i quali il percorso e' considerato piantato
 GRAZIA=10               # s concessi a un processo per chiudersi da solo
-NODO="limo_wf_sim/odom_noise.py"
+# Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
+# gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
+# Array e non stringa: "gz camera" contiene uno spazio.
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection
+          odom_noise imu_noise ekf_node rviz2 square_drive_test twist_watchdog
+          robot_state_publisher joint_state_publisher)
 
 cd "$WS" || { echo "workspace non trovato: $WS"; exit 1; }
 
 source "$ROS_SETUP"
 source "$WS/install/setup.bash"
 
+# PID e riga di comando dei processi di PROCESSI ancora vivi, uno per riga.
+# Gli zombie (stato Z) sono esclusi: sono gia' morti e aspettano solo il padre.
+vivi() {
+    local p pid
+    for p in "${PROCESSI[@]}"; do
+        for pid in $(pgrep -f -- "$p" 2>/dev/null); do
+            case "$(ps -o stat= -p "$pid" 2>/dev/null)" in
+                Z*|"") continue ;;
+            esac
+            echo "$pid $(ps -o args= -p "$pid" 2>/dev/null)"
+        done
+    done | sort -u
+}
+
 # Ammazza tutto quello che una prova puo' lasciare in giro, e aspetta che
 # sia sparito davvero.  Ferma anche il daemon di ros2: tiene in memoria il
 # grafo della prova precedente, compresi i nodi gia' morti, e farebbe
 # credere che la nuova simulazione sia pronta quando non lo e'.
 pulisci() {
-    pkill -9 gzserver                 >/dev/null 2>&1
-    pkill -9 gzclient                 >/dev/null 2>&1
-    pkill -9 -f "gz camera"           >/dev/null 2>&1
-    pkill -9 -f "$NODO"               >/dev/null 2>&1
-    pkill -9 -f imu_noise             >/dev/null 2>&1
-    pkill -9 -f ekf_node              >/dev/null 2>&1
-    pkill -9 -f twist_watchdog        >/dev/null 2>&1
-    pkill -9 -f square_drive_test     >/dev/null 2>&1
-    pkill -9 -f wall_detection        >/dev/null 2>&1
-    pkill -9 -f robot_state_publisher >/dev/null 2>&1
-    pkill -9 -f joint_state_publisher >/dev/null 2>&1
-    local t=0
-    while pgrep -f "$NODO" >/dev/null 2>&1 || pgrep -f imu_noise >/dev/null 2>&1 ||
-          pgrep -f ekf_node >/dev/null 2>&1; do
+    local p t=0
+    for p in "${PROCESSI[@]}"; do
+        pkill -9 -f -- "$p" >/dev/null 2>&1
+    done
+    while [ -n "$(vivi)" ]; do
         sleep 1
         t=$((t + 1))
         [ "$t" -ge 10 ] && break
@@ -91,10 +101,19 @@ for seed in "$@"; do
 
     echo "=== $nome (noise_seed $seed) ==="
     pulisci
+    # guardia contro gli orfani: dopo la pulizia non deve sopravvivere nessun
+    # processo del progetto, altrimenti la prova girerebbe accanto a nodi vecchi
+    # (es. un secondo controllore che comanda /cmd_vel)
+    orfani=$(vivi)
+    if [ -n "$orfani" ]; then
+        echo "    processi del progetto ancora vivi dopo la pulizia: prova annullata"
+        echo "$orfani" | sed 's/^/        /'
+        exit 1
+    fi
     : > "$log"
 
     ros2 launch limo_wf_bringup sim.launch.py \
-        noise_seed:="$seed" headless:=True >>"$log" 2>&1 </dev/null &
+        noise_seed:="$seed" headless:=True rviz:=false >>"$log" 2>&1 </dev/null &
     launch_pid=$!
 
     # Si aspetta un MESSAGGIO, non la semplice presenza del topic: un nodo
@@ -123,32 +142,6 @@ for seed in "$@"; do
     done
     sleep 4            # margine perche' il robot si assesti a terra
     echo " ok"
-
-    # Guardia contro i nodi orfani: si contano i PROCESSI, che non mentono.
-    n_proc=$(pgrep -c -f "$NODO" 2>/dev/null)
-    n_proc=${n_proc:-0}
-    if [ "$n_proc" -ne 1 ]; then
-        echo "    $n_proc nodi odom_noise attivi invece di 1: prova annullata"
-        pgrep -af "$NODO" 2>/dev/null
-        ferma "$launch_pid"; pulisci
-        exit 1
-    fi
-    n_proc=$(pgrep -c -f imu_noise 2>/dev/null)
-    n_proc=${n_proc:-0}
-    if [ "$n_proc" -ne 1 ]; then
-        echo "    $n_proc nodi imu_noise attivi invece di 1: prova annullata"
-        pgrep -af imu_noise 2>/dev/null
-        ferma "$launch_pid"; pulisci
-        exit 1
-    fi
-    n_proc=$(pgrep -c -f ekf_node 2>/dev/null)
-    n_proc=${n_proc:-0}
-    if [ "$n_proc" -ne 1 ]; then
-        echo "    $n_proc nodi ekf_node attivi invece di 1: prova annullata"
-        pgrep -af ekf_node 2>/dev/null
-        ferma "$launch_pid"; pulisci
-        exit 1
-    fi
 
     ros2 bag record -o "$dest" /odom /odom_noisy /imu /imu_noisy /odometry/filtered >>"$log" 2>&1 </dev/null &
     bag_pid=$!

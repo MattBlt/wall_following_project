@@ -81,6 +81,10 @@ class WallFollowControllerNode(Node):
         self.stopped_by_watchdog = False
         self.prev_time = None
         self.prev_phase = ''
+        # disabilitato = silenzioso: un flusso di zeri bloccherebbe qualunque altro
+        # comando su /cmd_vel (test del quadrato, teleop). Serve lo stato precedente
+        # per pubblicare un solo zero al passaggio abilitato -> disabilitato.
+        self._was_enabled = False
 
         self.pub = self.create_publisher(Twist, 'cmd_vel', 10)
         self.create_subscription(WallInfo, 'wall_info', self.on_wall_info, 10)
@@ -103,6 +107,21 @@ class WallFollowControllerNode(Node):
     # ------------------------------------------------------------------ #
     def is_enabled(self) -> bool:
         return bool(self.get_parameter('enabled').value)
+
+    def check_enabled(self) -> bool:
+        """Legge 'enabled' e gestisce il passaggio abilitato -> disabilitato: un solo
+        Twist nullo per fermare il robot e reset dello stato, poi silenzio su cmd_vel."""
+        enabled = self.is_enabled()
+        if self._was_enabled and not enabled:
+            self.publish(0.0, 0.0)
+            self.prev_time = None
+            self.controller.phase = Phase.FOLLOW
+            self.controller.advanced = 0.0
+            self.controller.turned = 0.0
+            self.controller.v_prev = 0.0
+            self.get_logger().info('disabilitato: robot fermato, cmd_vel silenzioso')
+        self._was_enabled = enabled
+        return enabled
 
     def publish(self, v: float, omega: float):
         msg = Twist()
@@ -131,13 +150,7 @@ class WallFollowControllerNode(Node):
         # il lato lo detta chi rileva: una sola fonte di verita'
         self.params.side = SIDE_LEFT if msg.side == WallInfo.SIDE_LEFT else SIDE_RIGHT
 
-        if not self.is_enabled():
-            self.prev_time = None
-            self.controller.phase = Phase.FOLLOW
-            self.controller.advanced = 0.0
-            self.controller.turned = 0.0
-            self.controller.v_prev = 0.0
-            self.publish(0.0, 0.0)
+        if not self.check_enabled():
             return
 
         dt = 0.125 if self.prev_time is None else \
@@ -155,7 +168,10 @@ class WallFollowControllerNode(Node):
     # ------------------------------------------------------------------ #
     def on_watchdog(self):
         """Se wall_info smette di arrivare, il robot deve fermarsi: l'ultimo
-        cmd_vel resterebbe valido e il robot continuerebbe a eseguirlo."""
+        cmd_vel resterebbe valido e il robot continuerebbe a eseguirlo.
+        Da disabilitato non pubblica: il robot l'ha gia' fermato check_enabled()."""
+        if not self.check_enabled():
+            return
         if self.last_msg_time is None or self.stopped_by_watchdog:
             return
         eta = (self.get_clock().now() - self.last_msg_time).nanoseconds * 1e-9
