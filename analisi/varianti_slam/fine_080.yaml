@@ -1,0 +1,8 @@
+# Variante per run_slam.sh: sensibilità alla soglia di accettazione della chiusura del loop.
+# loop_match_minimum_response_fine = 0.8 (default e base: 0.45). Tutto il resto come
+# config/slam_toolbox.yaml. Il piano: troppo bassa chiude su posti sbagliati, troppo alta
+# non chiude mai.
+
+slam_toolbox:
+  ros__parameters:
+    loop_match_minimum_response_fine: 0.8

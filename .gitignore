@@ -21,3 +21,5 @@ __pycache__/
 .DS_Store
 
 architettura_tesi_wall_following_slam_finale.png
+
+*.md
