@@ -31,15 +31,18 @@ GIRO_A_040=105          # s per un giro a v_nominal = 0.40 m/s
 MARGINE=10              # s in piu' sulla durata stimata
 
 CONTROLLORE=/wall_follow_controller
-TOPIC="/scan /wall_info /cmd_vel /odom /odom_noisy /imu /imu_noisy /odometry/filtered"
+# /tf /tf_static /clock (fase 3): servono per rigiocare la bag in slam_toolbox con
+# run_slam.sh. /tf contiene odom -> base_link dell'EKF; /clock porta il tempo simulato,
+# con cui sono marcati gli header (il recorder marca i messaggi con l'ora di sistema).
+TOPIC="/scan /wall_info /cmd_vel /odom /odom_noisy /imu /imu_noisy /odometry/filtered /tf /tf_static /clock"
 DATI=analisi/dati
 
 # Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
 # gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
 # Array e non stringa: "gz camera" contiene uno spazio.
-PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection
-          odom_noise imu_noise ekf_node rviz2 square_drive_test twist_watchdog
-          robot_state_publisher joint_state_publisher)
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter
+          odom_noise imu_noise ekf_node slam_toolbox_node rviz2 square_drive_test
+          twist_watchdog robot_state_publisher joint_state_publisher)
 
 cd "$WS" || { echo "workspace non trovato: $WS"; exit 1; }
 
@@ -146,7 +149,7 @@ for v in "$@"; do
             echo "ATTENZIONE: albero sporco, modifiche non committate" | tee -a "$log"
         fi
         ros2 launch limo_wf_bringup sim.launch.py \
-            headless:=True noise_seed:="$k" rviz:=false >>"$log" 2>&1 </dev/null &
+            headless:=True noise_seed:="$k" rviz:=false slam:=false >>"$log" 2>&1 </dev/null &
         launch_pid=$!
 
         # --- attesa del primo /wall_info

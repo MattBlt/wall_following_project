@@ -13,7 +13,8 @@ def launch_setup(context, *args, **kwargs):
 
     # .perform(context) risolve l'argomento in una sola stringa vera
     topic_map = LaunchConfiguration('topic_map').perform(context)
-    use_sim = LaunchConfiguration('use_sim_time').perform(context) == 'true'
+    use_sim = LaunchConfiguration('use_sim_time').perform(context).lower() == 'true'
+    laps = int(LaunchConfiguration('laps').perform(context))
 
     with open(os.path.join(pkg, 'config', topic_map)) as f:
         cfg = yaml.safe_load(f)
@@ -37,6 +38,16 @@ def launch_setup(context, *args, **kwargs):
              parameters=[controller_cfg, common],
              remappings=[('wall_info', '/wall_info'),
                          ('cmd_vel', t['cmd_vel'])]),
+
+        # conta i giri sulla posa dello SLAM (map -> base_link) e disabilita il
+        # controllore dopo 'laps' giri; laps = 0: conta soltanto. Senza SLAM non conta.
+        Node(package='limo_wf', executable='lap_counter', name='lap_counter',
+             output='screen',
+             parameters=[common, {'laps': laps,
+                                  'map_frame': fr['map'],
+                                  'base_frame': fr['base'],
+                                  'controller_node': '/wall_follow_controller'}],
+             remappings=[('laps_completed', '/laps_completed')]),
     ]
 
 
@@ -44,5 +55,6 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('topic_map', default_value='topics_sim.yaml'),
         DeclareLaunchArgument('use_sim_time', default_value='false'),
+        DeclareLaunchArgument('laps', default_value='0'),
         OpaqueFunction(function=launch_setup),
     ])

@@ -28,6 +28,7 @@ setup(
             'local_grid = limo_wf.local_grid_node:main',
             'wall_follow_controller = limo_wf.wall_follow_controller_node:main',
             'return_to_start = limo_wf.return_to_start_node:main',
+            'lap_counter = limo_wf.lap_counter_node:main',
         ],
     },
 )

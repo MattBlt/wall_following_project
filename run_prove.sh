@@ -25,9 +25,9 @@ GRAZIA=10               # s concessi a un processo per chiudersi da solo
 # Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
 # gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
 # Array e non stringa: "gz camera" contiene uno spazio.
-PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection
-          odom_noise imu_noise ekf_node rviz2 square_drive_test twist_watchdog
-          robot_state_publisher joint_state_publisher)
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter
+          odom_noise imu_noise ekf_node slam_toolbox_node rviz2 square_drive_test
+          twist_watchdog robot_state_publisher joint_state_publisher)
 
 cd "$WS" || { echo "workspace non trovato: $WS"; exit 1; }
 
@@ -113,7 +113,7 @@ for seed in "$@"; do
     : > "$log"
 
     ros2 launch limo_wf_bringup sim.launch.py \
-        noise_seed:="$seed" headless:=True rviz:=false >>"$log" 2>&1 </dev/null &
+        noise_seed:="$seed" headless:=True rviz:=false slam:=false >>"$log" 2>&1 </dev/null &
     launch_pid=$!
 
     # Si aspetta un MESSAGGIO, non la semplice presenza del topic: un nodo

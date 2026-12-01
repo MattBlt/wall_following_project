@@ -1,0 +1,12 @@
+# Variante per run_slam.sh: chiusura del loop disattivata, tutto il resto come
+# config/slam_toolbox.yaml. Resta solo lo scan matching sequenziale.
+#
+# Confronto con 'base' sulle stesse bag: separa quanto della correzione viene dallo
+# scan matching contro la mappa locale e quanto dalla chiusura del loop.
+#
+# Una variante contiene SOLO i parametri che cambiano. La chiave in cima deve essere
+# slam_toolbox (il name= del nodo), altrimenti il file viene ignorato senza errori.
+
+slam_toolbox:
+  ros__parameters:
+    do_loop_closing: false
