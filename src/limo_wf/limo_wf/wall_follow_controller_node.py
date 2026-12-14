@@ -11,8 +11,6 @@ La legge di controllo sta in wall_follow_controller_logic.py; qui c'e' solo la
 colla con ROS, piu' il watchdog e l'abilitazione.
 """
 
-import math
-
 import rclpy
 from geometry_msgs.msg import Twist
 from rclpy.node import Node
