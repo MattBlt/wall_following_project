@@ -3,7 +3,12 @@
 
 Legge:      TF map -> base_link (posa corretta dallo SLAM)
             /parameter_events (per accorgersi di un'abilitazione/disabilitazione a mano)
+            homing_status (std_msgs/String, latched): durante l'homing le accensioni e gli
+                        spegnimenti del controllore sono dell'homing, non si contano giri
 Pubblica:   laps_completed (std_msgs/Int32), a ogni giro
+            start_pose (geometry_msgs/PoseStamped, latched): la posa di partenza in map
+            laps_done (std_msgs/Bool, latched): false alla partenza, true quando ha fermato
+                        il robot dopo l'ultimo giro (fa partire l'homing)
 Comanda:    <controller_node>/set_parameters  enabled = true / false
 
 Il controllore non sa niente di giri e di posa globale (il wall following segue la
@@ -26,16 +31,23 @@ import math
 
 import rclpy
 from rclpy.node import Node
+from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
 from rclpy.time import Time
+from geometry_msgs.msg import PoseStamped
 from rcl_interfaces.msg import (Parameter, ParameterEvent, ParameterType, ParameterValue,
                                 SetParametersResult)
 from rcl_interfaces.srv import SetParameters
-from std_msgs.msg import Int32
+from std_msgs.msg import Bool, Int32, String
 from tf2_ros import Buffer, TransformListener
 
 from limo_wf.lap_counter_logic import LapCounter, LapParams
 
 FERMO, ATTESA, GIRO = 'fermo', 'attesa', 'giro'
+HOMING_FERMO = ('idle', 'fatto', 'fallito', 'interrotto')   # ogni altro stato: homing in corso
+
+# latched: chi si iscrive dopo (homing lanciato in ritardo) riceve l'ultimo valore
+LATCHED = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL,
+                     reliability=ReliabilityPolicy.RELIABLE)
 
 
 def yaw_from_quat(q) -> float:
@@ -72,7 +84,10 @@ class LapCounterNode(Node):
         self.tf_buffer = Buffer()
         self.tf_listener = TransformListener(self.tf_buffer, self)
         self.pub = self.create_publisher(Int32, 'laps_completed', 10)
+        self.pub_start = self.create_publisher(PoseStamped, 'start_pose', LATCHED)
+        self.pub_done = self.create_publisher(Bool, 'laps_done', LATCHED)
         self.create_subscription(ParameterEvent, '/parameter_events', self.on_param_event, 10)
+        self.create_subscription(String, 'homing_status', self.on_homing_status, LATCHED)
         self.set_cli = self.create_client(SetParameters, f'{self.controller}/set_parameters')
         self.add_on_set_parameters_callback(self.on_param_change)
         self.create_timer(1.0 / float(gp('rate').value), self.on_timer)
@@ -82,6 +97,7 @@ class LapCounterNode(Node):
         self.t_pronto = None           # primo istante con TF e servizio disponibili
         self.t_avviso = None
         self.atteso_off = False        # la prossima disabilitazione l'abbiamo chiesta noi
+        self.homing = False            # homing in corso: il controllore lo comanda lui
 
         if self.params.laps > 0:
             self.get_logger().info(f'lap_counter: partenza automatica per {self.params.laps} giri '
@@ -115,11 +131,22 @@ class LapCounterNode(Node):
                 self.start_delay = float(prm.value)
         return SetParametersResult(successful=True)
 
+    def on_homing_status(self, msg: String):
+        attivo = msg.data not in HOMING_FERMO
+        if attivo and not self.homing and self.stato != FERMO:
+            self.get_logger().info(f'homing richiesto dopo {self.counter.count} giri: '
+                                   f'conteggio interrotto')
+            self.counter.reset()
+            self.stato = FERMO
+        self.homing = attivo
+
     def on_param_event(self, ev: ParameterEvent):
         """Abilitazioni e disabilitazioni fatte da altri (a mano, da terminale)."""
-        if ev.node != self.controller:
+        if ev.node != self.controller or self.homing:
             return
-        for prm in list(ev.changed_parameters) + list(ev.new_parameters):
+        # solo changed_parameters: i new_parameters arrivano quando il controllore dichiara
+        # i parametri all'avvio e venivano letti come una disabilitazione fatta a mano
+        for prm in ev.changed_parameters:
             if prm.name != 'enabled':
                 continue
             enabled = bool(prm.value.bool_value)
@@ -182,6 +209,8 @@ class LapCounterNode(Node):
                 return
         self.counter.start_at(*p)
         self.stato = GIRO
+        self.pubblica_partenza(p)
+        self.pub_done.publish(Bool(data=False))
         self.get_logger().info(
             f'partenza in ({p[0]:.2f}, {p[1]:.2f}) m, {math.degrees(p[2]):.0f}° (frame {self.map_frame}): '
             f'giri richiesti {self.params.laps or "nessun limite"}')
@@ -212,6 +241,16 @@ class LapCounterNode(Node):
         self.counter.done = True
         self.stato = FERMO
         self.imposta_controllore(False)
+        self.pub_done.publish(Bool(data=True))
+
+    def pubblica_partenza(self, p):
+        msg = PoseStamped()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.header.frame_id = self.map_frame
+        msg.pose.position.x, msg.pose.position.y = float(p[0]), float(p[1])
+        msg.pose.orientation.z = math.sin(p[2] / 2.0)
+        msg.pose.orientation.w = math.cos(p[2] / 2.0)
+        self.pub_start.publish(msg)
 
     def imposta_controllore(self, enabled: bool):
         if not self.set_cli.service_is_ready():

@@ -90,5 +90,210 @@
       </link>
 
     </model>
+
+    <!-- Riquadro di partenza: nastro giallo-nero a terra attorno alla posa di spawn di
+         base_link (gazebo.launch.py: x 0.30, y -0.45, yaw 0); freccia nera = verso del robot
+         alla partenza, quadratino giallo = base_link. Solo riferimento visivo per l'homing:
+         modello statico con soli <visual> e nessuna <collision>, quindi il robot ci passa sopra
+         e il LiDAR non lo vede (i sensori ray di Gazebo colpiscono solo le collision).
+         Esterno 0.50 x 0.40 m, striscia 4 cm, spessore 2 mm, alzato di
+         2 mm per non sfarfallare col ground_plane.
+         Se si cambia lo spawn (x, y, yaw del launch) va spostata anche questa <pose>. -->
+    <model name="riquadro_partenza">
+      <static>true</static>
+      <pose>0.3 -0.45 0.002 0 0 0.0</pose>
+      <link name="nastro">
+        <visual name="b0">
+          <pose>-0.2250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b1">
+          <pose>-0.1750 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b2">
+          <pose>-0.1250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b3">
+          <pose>-0.0750 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b4">
+          <pose>-0.0250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b5">
+          <pose>0.0250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b6">
+          <pose>0.0750 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b7">
+          <pose>0.1250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b8">
+          <pose>0.1750 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b9">
+          <pose>0.2250 -0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b10">
+          <pose>-0.2250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b11">
+          <pose>-0.1750 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b12">
+          <pose>-0.1250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b13">
+          <pose>-0.0750 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b14">
+          <pose>-0.0250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b15">
+          <pose>0.0250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b16">
+          <pose>0.0750 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b17">
+          <pose>0.1250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b18">
+          <pose>0.1750 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b19">
+          <pose>0.2250 0.1800 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0500 0.0400 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b20">
+          <pose>-0.2300 -0.1371 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b21">
+          <pose>-0.2300 -0.0914 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b22">
+          <pose>-0.2300 -0.0457 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b23">
+          <pose>-0.2300 0.0000 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b24">
+          <pose>-0.2300 0.0457 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b25">
+          <pose>-0.2300 0.0914 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b26">
+          <pose>-0.2300 0.1371 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b27">
+          <pose>0.2300 -0.1371 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b28">
+          <pose>0.2300 -0.0914 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b29">
+          <pose>0.2300 -0.0457 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b30">
+          <pose>0.2300 0.0000 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b31">
+          <pose>0.2300 0.0457 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b32">
+          <pose>0.2300 0.0914 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="b33">
+          <pose>0.2300 0.1371 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0400 0.0457 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="freccia_asta">
+          <pose>0.0600 0.0000 0 0 0 0.0000</pose>
+          <geometry><box><size>0.1200 0.0150 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="freccia_punta_a">
+          <pose>0.1023 0.0177 0 0 0 2.3562</pose>
+          <geometry><box><size>0.0500 0.0150 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="freccia_punta_b">
+          <pose>0.1023 -0.0177 0 0 0 -2.3562</pose>
+          <geometry><box><size>0.0500 0.0150 0.002</size></box></geometry>
+          <material><ambient>0.05 0.05 0.05 1</ambient><diffuse>0.05 0.05 0.05 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+        <visual name="centro">
+          <pose>0.0000 0.0000 0 0 0 0.0000</pose>
+          <geometry><box><size>0.0200 0.0200 0.002</size></box></geometry>
+          <material><ambient>1 0.82 0 1</ambient><diffuse>1 0.82 0 1</diffuse><specular>0.05 0.05 0.05 1</specular></material>
+        </visual>
+      </link>
+    </model>
   </world>
 </sdf>
