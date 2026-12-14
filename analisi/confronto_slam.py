@@ -18,8 +18,8 @@ Per ogni prova (cartella con la bag che contiene /odom, /odometry/filtered, /tf 
     rototraslazione, distanza dalle pareti vere (stanza_gazebo.json).
 
 Uso (dalla cartella analisi/):
-    env -u PYTHONPATH uv run confronto_slam.py dati/slam/base/wf_v040_01
-    env -u PYTHONPATH uv run confronto_slam.py dati/slam/base/*/          # più prove + riepilogo
+    env -u PYTHONPATH uv run confronto_slam.py dati/fase3_slam/replay/base/wf_v040_01
+    env -u PYTHONPATH uv run confronto_slam.py dati/fase3_slam/replay/base/*/          # più prove + riepilogo
 Opzioni:
     --indici-chiusura 10    lato di chiusura = nodi distanti più di 10 nella catena
     --stanza stanza_gazebo.json
@@ -425,7 +425,7 @@ def stampa(res, chiusure):
           f"(da rotazione {res['giri_rot']:.2f})")
     print(f"  aggiornamenti di map -> odom: {res['n_aggiornamenti']} · correzione mediana "
           f"{res['corr_mediana']*1000:.1f} mm, p95 {res['corr_p95']*1000:.1f} mm")
-    print(f"                   fine moto            RMS sul moto   max         ATE RMS")
+    print("                   fine moto            RMS sul moto   max         ATE RMS")
     for k in ('ekf', 'slam'):
         print(f"    {k.upper():<5} {res[f'{k}_pos_fine']:7.3f} m {math.degrees(res[f'{k}_yaw_fine']):+7.2f}°"
               f"   {res[f'{k}_pos_rms']:7.3f} m   {res[f'{k}_pos_max']:7.3f} m   {res[f'{k}_ate_rms']:7.3f} m")

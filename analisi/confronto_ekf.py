@@ -14,14 +14,14 @@ Per ogni prova (una cartella con dentro la bag con /odom, /odom_noisy, /odometry
 Nessuna ipotesi sulla forma del percorso: vale per il quadrato e per il wall following.
 
 Uso (dalla cartella analisi/):
-    env -u PYTHONPATH uv run confronto_ekf.py dati/quadrato_01
-    env -u PYTHONPATH uv run confronto_ekf.py dati/quadrato_*      # più prove + riepilogo
+    env -u PYTHONPATH uv run confronto_ekf.py dati/fase2_ekf/quadrati/quadrato_01
+    env -u PYTHONPATH uv run confronto_ekf.py dati/fase2_ekf/quadrati/quadrato_*    # più prove + riepilogo
 Opzioni utili:
     --bias 0.001  --eps 0.005  --L 0.172   parametri del modello d'errore (devono essere
                                            quelli usati da imu_noise e odom_noise)
     --senza-allineamento                   non riportare le stime nel frame di /odom
 Uscite: <prova>/confronto_ekf.png, <prova>/confronto_ekf.csv, e con più prove
-        dati/riepilogo_ekf.csv
+        dati/fase2_ekf/quadrati/riepilogo_ekf.csv
 """
 import argparse
 import csv
@@ -253,7 +253,7 @@ def stampa(res, args):
               f"yaw {math.degrees(res[f'{k}_off_yaw']):+6.2f}°{nota}")
     print(f"  t_ekf0 {res['t_ekf0']:.2f} s · moto da {res['t_inizio']:.2f} a {res['t_fine']:.2f} s · "
           f"durata {res['durata']:.1f} s · percorso {res['percorso']:.2f} m · T = {res['T']:.1f} s")
-    print(f"  a fine moto              misurato   previsto")
+    print("  a fine moto              misurato   previsto")
     for k in ('grezza', 'filtrata'):
         print(f"    {k:<9} posizione  {res[f'{k}_e_pos']:8.3f} m {res[f'{k}_p_pos']:8.3f} m")
         print(f"    {'':<9} yaw        {math.degrees(res[f'{k}_e_yaw']):+8.2f}° {math.degrees(res[f'{k}_p_yaw']):+8.2f}°")

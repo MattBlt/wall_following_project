@@ -21,7 +21,7 @@ Per ogni bag (cartella con /odom, /imu, /cmd_vel, /wall_info, /tf, /tf_static, /
 Il TF del LiDAR (x = 0.18 m, yaw calibrato) viene letto da /tf_static della bag.
 
 Uso (dalla cartella analisi/):
-    env -u PYTHONPATH uv run analisi_lab_reale.py dati/reale/giro_slam_01 dati/reale/giro_slam_02
+    env -u PYTHONPATH uv run analisi_lab_reale.py dati/fase6_laboratorio/2026-12-03/giro_slam_01 dati/fase6_laboratorio/2026-12-03/giro_slam_02
 Uscite (nella cartella madre della prima bag): analisi_lab.png, riepilogo_lab.csv
 """
 import argparse

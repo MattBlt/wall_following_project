@@ -8,8 +8,8 @@ Per ogni prova (una cartella con dentro la bag):
   - giri completati e controllo "senza intervento".
 
 Uso (dalla cartella analisi/):
-    env -u PYTHONPATH uv run criterio_uscita.py dati/wf_v040_01
-    env -u PYTHONPATH uv run criterio_uscita.py dati/wf_*            # più prove + riepilogo
+    env -u PYTHONPATH uv run criterio_uscita.py dati/fase1_wall_following/campagna_2026-11-12/wf_v040_01
+    env -u PYTHONPATH uv run criterio_uscita.py dati/fase1_wall_following/campagna_2026-11-12/wf_*  # più prove + riepilogo
 Opzioni utili:
     --stanza stanza_gazebo.json   poligono della stanza (default: accanto allo script)
     --giri 3                      giri attesi: meno di così → prova fallita

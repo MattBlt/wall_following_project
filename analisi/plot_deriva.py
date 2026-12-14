@@ -6,8 +6,13 @@ Meta' di analisi della pipeline: legge i CSV prodotti da export_bag.py e
 produce la figura di confronto fra odometria grezza e ground truth.
 Nessuna dipendenza da ROS.
 
+I CSV <bag>_odom.csv e <bag>_odom_noisy.csv li produce, nell'ambiente ROS,
+src/limo_wf_sim/scripts/export_bag.py (da workspace con install/ caricato):
+    ros2 run limo_wf_sim export_bag.py analisi/dati/fase0_deriva_odometria/quadrato_01
+I due file vengono scritti dentro la cartella della bag, col nome della bag come prefisso.
+
     cd analisi
-    uv run plot_deriva.py dati/quadrato_01
+    uv run plot_deriva.py dati/fase0_deriva_odometria/quadrato_01
 """
 import os
 import sys
