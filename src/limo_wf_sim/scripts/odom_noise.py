@@ -111,11 +111,14 @@ class OdomNoise(Node):
         px, py, pth = self.prev
         self.prev = (x, y, th)
 
-        # incremento vero, nel frame del robot
-        ds = math.hypot(x - px, y - py)
-        if (x - px) * math.cos(pth) + (y - py) * math.sin(pth) < 0:
-            ds = -ds
+        # incremento vero, nel frame del robot. Solo la componente lungo l'asse: è quella che
+        # vedono le ruote. Fino al 10/12 qui c'era il modulo dello spostamento con il segno
+        # della proiezione, che contava come avanzamento anche lo scivolamento laterale del
+        # robot a slittamento (v_y = -icr_x * w): in una rotazione sul posto di 156° la
+        # posizione stimata sbagliava di 25 cm (con la proiezione e odom_icr: 0.4 cm).
         dth = math.atan2(math.sin(th - pth), math.cos(th - pth))
+        th_m = pth + dth / 2.0
+        ds = (x - px) * math.cos(th_m) + (y - py) * math.sin(th_m)
 
         # cinematica differenziale inversa: archi veri delle due ruote
         d_left = ds - dth * self.L / 2.0
@@ -158,7 +161,8 @@ class OdomNoise(Node):
 
         # twist nel frame del robot (child_frame_id)
         out.twist.twist.linear.x = self.vx
-        out.twist.twist.linear.y = 0.0      # vincolo anolonomo: scelta esplicita
+        out.twist.twist.linear.y = 0.0      # gli encoder non misurano v_y: la aggiunge
+                                            # odom_icr (vincolo nel centro di rotazione)
         out.twist.twist.angular.z = self.wz
 
         #covarianza 6x6 della twist, ordine (vx, vy, vz, wx, wy,wz)
