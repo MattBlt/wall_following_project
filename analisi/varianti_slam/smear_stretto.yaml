@@ -1,0 +1,6 @@
+# Variante per run_slam.sh (12/12 pomeriggio): correlazione meno piatta
+# Solo i parametri che cambiano; il resto come config/slam_toolbox.yaml.
+
+slam_toolbox:
+  ros__parameters:
+    correlation_search_space_smear_deviation: 0.03

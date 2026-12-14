@@ -80,7 +80,9 @@ slam_toolbox:
     correlation_search_space_smear_deviation: 0.1
 
     # --- correlazione: chiusura del loop (default) --- #
-    loop_search_space_dimension: 8.0
+    # 12/12: finestra di ricerca della chiusura ridotta da 8.0 a 1.0 (+-0.5 m): con odom_icr le chiusure
+    # sbagliate lungo le pareti lunghe correggevano fino a 78 cm; vedi analisi/dati/notte_2026-12-12/RAPPORTO.md
+    loop_search_space_dimension: 1.0
     loop_search_space_resolution: 0.05
     loop_search_space_smear_deviation: 0.03
 

@@ -1,0 +1,7 @@
+# Variante per run_slam.sh (12/12 pomeriggio): scan matching sequenziale che si fida di più dell'EKF
+# Solo i parametri che cambiano; il resto come config/slam_toolbox.yaml.
+
+slam_toolbox:
+  ros__parameters:
+    distance_variance_penalty: 0.005
+    angle_variance_penalty: 0.05

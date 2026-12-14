@@ -1,0 +1,6 @@
+# Variante per run_slam.sh (12/12): finestra di ricerca della chiusura ridotta a +-0.5 m
+# Solo i parametri che cambiano; il resto come config/slam_toolbox.yaml.
+
+slam_toolbox:
+  ros__parameters:
+    loop_search_space_dimension: 1.0

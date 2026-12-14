@@ -1,0 +1,7 @@
+# Variante per run_slam.sh (12/12): soglie di accettazione della chiusura piu' alte
+# Solo i parametri che cambiano; il resto come config/slam_toolbox.yaml.
+
+slam_toolbox:
+  ros__parameters:
+    loop_match_minimum_response_coarse: 0.5
+    loop_match_minimum_response_fine: 0.6
