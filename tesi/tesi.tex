@@ -1,0 +1,301 @@
+% =============================================================================
+%  Tesi di laurea triennale — Ingegneria Industriale, Università di Trento
+%  Wall following con sensor fusion e SLAM su robot AgileX LIMO (ROS 2)
+%
+%  Compilazione:  latexmk -pdf tesi.tex      (pdflatex + bibtex, nessun pacchetto esotico)
+%  Stato: SCALETTA concordata con il relatore il 9/12/2026. Il testo va scritto.
+%  Ogni sezione ha in commento cosa contiene e da dove prendere materiale e figure.
+% =============================================================================
+\documentclass[12pt,a4paper,oneside,openany]{book}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,top=3cm,bottom=3cm,inner=3cm,outer=2.5cm]{geometry}
+\usepackage{setspace}\onehalfspacing
+\usepackage{amsmath,amssymb,bm}
+\usepackage[per-mode=symbol,output-decimal-marker={,}]{siunitx}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{subcaption}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\usepackage[nameinlink,noabbrev]{cleveref}
+
+\graphicspath{{figure/}}
+\lstset{basicstyle=\ttfamily\small,breaklines=true,frame=single}
+
+% simboli usati in tutta la tesi (così restano coerenti fra i capitoli)
+\newcommand{\dref}{d_{\mathrm{ref}}}
+\newcommand{\xicr}{x_{\mathrm{ICR}}}
+\newcommand{\vnom}{v_{\mathrm{nom}}}
+\newcommand{\topic}[1]{\texttt{#1}}
+
+% ----------------------------------------------------------------- dati del frontespizio
+\newcommand{\titolotesi}{Wall following con fusione sensoriale e SLAM su un robot mobile a slittamento in ROS~2}
+\newcommand{\laureando}{Mattia COGNOME}        % TODO
+\newcommand{\matricola}{000000}                % TODO
+\newcommand{\relatore}{Prof.\ NOME COGNOME}    % TODO
+\newcommand*{\correlatore}{}                  % TODO: lasciare vuoto se non c'è
+\newcommand{\annoaccademico}{2025/2026}        % laurea a marzo 2027 = sessione dell'A.A. 2025/26
+
+\begin{document}
+
+% =============================================================================
+%  FRONTESPIZIO (schema tipico UniTN: ateneo, dipartimento, corso, titolo, relatore,
+%  laureando, anno accademico). Il logo ufficiale va scaricato dal sito di ateneo
+%  e salvato in figure/logo_unitn.pdf, poi si toglie il commento.
+% =============================================================================
+\begin{titlepage}
+  \centering
+  % \includegraphics[width=0.35\textwidth]{logo_unitn}\par\vspace{1cm}
+  {\scshape\Large Università degli Studi di Trento\par}
+  \vspace{0.3cm}
+  {\large Dipartimento di Ingegneria Industriale\par}
+  \vspace{0.3cm}
+  {\large Corso di Laurea in Ingegneria Industriale\par}
+  \vspace{2.5cm}
+  {\large Elaborato finale\par}
+  \vspace{0.8cm}
+  {\LARGE\bfseries \titolotesi\par}
+  \vfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \raggedright
+    {\large Relatore\par}
+    {\large \relatore\par}
+    \ifx\correlatore\empty\else
+      \vspace{0.5cm}{\large Correlatore\par}{\large \correlatore\par}
+    \fi
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.47\textwidth}
+    \raggedleft
+    {\large Laureando\par}
+    {\large \laureando\par}
+    {\large Matricola \matricola\par}
+  \end{minipage}
+  \vspace{2cm}
+
+  {\large Anno Accademico \annoaccademico\par}
+\end{titlepage}
+
+\frontmatter
+% \chapter*{Ringraziamenti}   % facoltativo
+
+\chapter*{Sommario}
+\addcontentsline{toc}{chapter}{Sommario}
+% Mezza pagina, da scrivere per ultima: problema, approccio (wall following ad anello
+% chiuso + EKF + SLAM con chiusura del loop), risultati principali in numeri
+% (simulazione e laboratorio), cosa resta aperto.
+
+\tableofcontents
+\listoffigures
+\listoftables
+
+\mainmatter
+
+% =============================================================================
+\chapter{Introduzione}\label{cap:introduzione}
+% Punto 1 della scaletta del relatore: il problema, le soluzioni che esistono,
+% come lo risolvo io.
+% =============================================================================
+
+\section{Il problema}\label{sec:problema}
+% - Esplorazione di un ambiente chiuso sconosciuto seguendone il perimetro.
+% - Requisiti: giro completo senza intervento, distanza costante dalla parete
+%   (d_ref), spigoli di ogni tipo, numero di giri dato in ingresso, ritorno al punto
+%   di partenza riconoscendolo (chiusura del loop).
+% - Perché è difficile: odometria che deriva, robot a slittamento, LiDAR con campo
+%   visivo limitato (parte posteriore oscurata).
+
+\section{Soluzioni esistenti}\label{sec:stato_arte}
+% - Wall following reattivi: bang-bang / a soglie, PID sulla distanza, fuzzy,
+%   controllo basato su campi di potenziale. Pregi e limiti (oscillazioni, spigoli).
+% - Estrazione delle pareti dal LiDAR: split-and-merge, RANSAC, Hough
+%   (\cite{nguyen2005comparison}).
+% - Localizzazione: odometria + IMU con filtro di Kalman esteso
+%   (\cite{moore2014robot_localization}); errori sistematici dell'odometria
+%   (\cite{borenstein1996umbmark}).
+% - SLAM 2D basato su grafo e scan matching, chiusura del loop
+%   (\cite{macenski2021slam_toolbox}).
+
+\section{Approccio proposto e contributi}\label{sec:approccio}
+% - Architettura a nodi ROS 2 (figura: architettura_tesi_wall_following_slam_finale.png).
+% - Contributi: rilevamento della parete deterministico; controllore ad anello chiuso
+%   anche sugli spigoli (orbita con feedforward); modello d'attuatore del robot a
+%   slittamento identificato dai dati e compensato; EKF; SLAM con chiusura del loop
+%   effettiva e conteggio dei giri.
+% - Validazione: simulazione Gazebo (con modello d'errore realistico) e robot reale.
+
+\section{Struttura della tesi}
+% Un paragrafo che elenca i capitoli.
+
+% =============================================================================
+\chapter{Sensori e modelli d'errore}\label{cap:sensori}
+% Punto 2: cosa uso, com'è fatto il LiDAR, com'è fatta l'odometria, da dove vengono
+% le incertezze. (Il robot fisico e i componenti hardware sono nel cap. 5.)
+% =============================================================================
+
+\section{Il LiDAR 2D}\label{sec:lidar}
+% - Principio di misura (tempo di volo / triangolazione), scansione in coordinate
+%   polari, conversione in punti nel frame base_link.
+% - Caratteristiche: in simulazione 360 raggi su 229°, 8 Hz, rumore 8.4 mm;
+%   sul robot YDLIDAR, 247 raggi su 220°, 10 Hz.
+% - Sorgenti d'errore: rumore di distanza, risoluzione angolare, campo visivo
+%   limitato (zona cieca posteriore), errore di montaggio (yaw del LiDAR
+%   calibrato: 8.9° sul robot di laboratorio, effetto e_ss = -2 v delta).
+
+\section{L'odometria delle ruote}\label{sec:odometria}
+% - Cinematica differenziale, encoder ottici quantizzati (1024 tacche).
+% - Modello d'errore indicato dal relatore: rumore di lettura (pmf triangolare
+%   approssimata da gaussiana) sulle letture cumulative + errore di calibrazione
+%   dei raggi (epsilon = 0.5%). Previsione -2 epsilon s / L.
+% - Figura: fase0_deriva_odometria (deriva su un quadrato, -28.7° vs -28.8° previsti).
+
+\section{La piattaforma inerziale}\label{sec:imu}
+% - Giroscopio: rumore e bias; in simulazione b = 0.001 rad/s, sul robot < 1e-4 rad/s.
+
+\section{Il robot a slittamento non è un uniciclo}\label{sec:skid}
+% - Cinematica differenziale: v = (v_R + v_L)/2 (somma), omega = (v_R - v_L)/L
+%   (differenza); inversa v_R,L = v +- omega L/2. Curvatura omega/v = 1/R: per girare
+%   attorno allo spigolo a distanza d serve omega = v/d (suggerimento del relatore, 9/12).
+%   Rapporto fra le ruote su un cerchio di raggio R: v_R/v_L = (R + L/2)/(R - L/2).
+% - Modello cinematico dei robot skid-steer con centro di istantanea rotazione
+%   (\cite{martinez2005tracked,mandow2007skid}).
+% - Tre parametri identificati dai dati: resa in rotazione k, ritardo
+%   dell'attuatore, posizione x_ICR del centro di rotazione.
+% - Tabella Gazebo / reale (analisi/banco/README.md, sezione 3).
+% - Difetti del modello Gazebo del costruttore corretti (ruote, attrito, fdir1).
+
+% =============================================================================
+\chapter{Metodo}\label{cap:metodo}
+% Punto 3: come risolvo il problema, matematicamente: regolatori, comportamento con i
+% muri, rilevamento, SLAM.
+% =============================================================================
+
+\section{Architettura software}\label{sec:architettura}
+% - Nodi: wall_detection, wall_follow_controller, lap_counter, EKF, slam_toolbox.
+% - Separazione logica pura / colla ROS, parametri nei YAML, file dei topic per
+%   passare dal simulatore al robot cambiando un file.
+
+\section{Rilevamento della parete}\label{sec:rilevamento}
+% - Settore laterale, split-and-merge, fusione dei pezzi collineari (criterio RMS),
+%   retta ai minimi quadrati totali (PCA), segmento finito più vicino.
+% - Isteresi nella scelta della parete (WallTracker), continuazione dei tratti corti.
+% - Spazio libero davanti (front_distance) con esclusione della parete seguita.
+% - Riferimento: retta, spigolo o punto; punto di controllo nel centro di rotazione.
+% - Prestazioni: distanza ±0.8 mm, angolo ±0.04°, 0.72 ms per scansione.
+
+\section{Controllo della distanza dalla parete}\label{sec:controllo}
+% - Cinematica dell'uniciclo rispetto a una retta, linearizzazione, PD con derivativo
+%   misurato (l'angolo è la derivata dell'errore), scelta di omega_n e zeta e guadagni
+%   ricavati: K_d = omega_n^2 / v, K_psi = 2 zeta omega_n.
+% - Perché il guadagno si calcola su v_nom e non su v (secondo anello positivo).
+
+\section{Controllo della velocità}\label{sec:velocita}
+% - Profilo a decelerazione costante (radice) e limitatore di rampa.
+
+\section{Gli spigoli}\label{sec:spigoli}
+% - Concavi: arco di raggio front - d_ref con isteresi.
+% - Convessi: orbita sullo spigolo in anello chiuso con feedforward di curvatura v/d.
+% - Perché l'orbita si allarga su un robot a slittamento: resa, centro di rotazione,
+%   ritardo; equazioni e decomposizione (analisi/banco/README.md).
+% - Le tre correzioni: compensazione della resa, punto di controllo nell'ICR,
+%   anteprima del feedforward. Robustezza ai parametri sbagliati.
+
+\section{Pareti curve}\label{sec:curve}
+% TODO (dopo le prove in simulazione): estensione a pareti curve.
+
+\section{Fusione sensoriale con EKF}\label{sec:ekf}
+% - robot_localization in two_d_mode: stato, ingressi (vx, vy dall'odometria, vyaw
+%   dal giroscopio), covarianze ricavate dal modello dell'encoder.
+% - L'EKF conosce il rumore ma non il bias: l'errore passa dal crescere con la
+%   rotazione al crescere con il tempo (b T).
+
+\section{SLAM e chiusura del loop}\label{sec:slam}
+% - slam_toolbox online_async: grafo delle pose, scan matching, chiusura del loop,
+%   ottimizzazione.
+% - La mappa: occupancy grid di slam_toolbox e sua semplificazione in segmenti
+%   (inizio e fine di ogni parete dritta) per alleggerirla.
+% - Conteggio dei giri (lap_counter) e arresto dopo N giri.
+
+% =============================================================================
+\chapter{Risultati in simulazione}\label{cap:simulazione}
+% Punto 4: risultati qualitativi e quantitativi, stanze che mettono in difficoltà il
+% robot, errori medi.
+% =============================================================================
+
+\section{Ambiente di prova e metriche}\label{sec:metriche}
+% - Gazebo con il modello AgileX corretto, stanza con spigoli concavi, convessi e
+%   smussi; distanza vera dalla parete dal ground truth contro il poligono.
+% - Metriche: RMS / bias / p95 sui dritti, min-max per tipo di spigolo, giro senza
+%   intervento, errore di posa a fine giro, ATE, qualità della mappa, chiusure.
+% - Ripetibilità: più prove con seed diversi del rumore.
+
+\section{Wall following}\label{sec:ris_wf}
+% - Campagna a 0.2 / 0.4 / 0.6 m/s, prima e dopo le correzioni sugli spigoli.
+% - Figure: criterio_uscita.png, orbita_spigoli_convessi/decomposizione.png e
+%   correzioni.png.
+
+\section{Fusione IMU e odometria}\label{sec:ris_ekf}
+% - 5 quadrati: posizione 0.679 -> 0.133 m, yaw -28.7° -> +4.17° (= b T).
+
+\section{SLAM e chiusura del loop}\label{sec:ris_slam}
+% - 5 prove x 3.8 giri: ATE 0.642 (EKF) / 0.064 (SLAM senza chiusura) / 0.041 m;
+%   errore a fine moto 2.27 / 0.188 / 0.033 m; pareti doppie eliminate.
+% - Sensibilità alla soglia delle chiusure; determinismo del replay.
+
+\section{Ambienti difficili e limiti}\label{sec:limiti}
+% - Stanza arredata (tavoli, sedie) e un ostacolo che si muove avanti e indietro:
+%   effetto sul wall following e sulla mappa (mostra un limite dello SLAM statico).
+% - Pareti curve (se fatte), corridoi stretti, ambienti simmetrici per lo SLAM.
+
+% =============================================================================
+\chapter{Il robot}\label{cap:robot}
+% Punto 5: presentazione del robot e dei componenti.
+% =============================================================================
+
+\section{AgileX LIMO Cobot}\label{sec:limo}
+% - Piattaforma, configurazione differenziale a quattro ruote (skid-steer), braccio
+%   myCobot (conta solo per il peso).
+
+\section{Componenti}\label{sec:componenti}
+% - Unità di calcolo Jetson Orin Nano, LiDAR YDLIDAR (montaggio incassato), IMU,
+%   driver delle ruote e odometria.
+
+\section{Software e integrazione}\label{sec:integrazione_robot}
+% - ROS 2 sul robot (Foxy) e sul PC (Humble), DDS senza multicast, visualizzazione
+%   remota; differenze fra simulazione e robot e come le assorbe il file dei topic.
+% - Calibrazioni: yaw del LiDAR, modello d'attuatore (resa, ritardo, ICR).
+
+% =============================================================================
+\chapter{Risultati in laboratorio}\label{cap:laboratorio}
+% Punto 6.
+% =============================================================================
+
+\section{Protocollo di misura senza ground truth}\label{sec:protocollo}
+% - Partenza segnata a terra, ICP fra le scansioni a robot fermo, giroscopio come
+%   riferimento di rotazione.
+
+\section{Wall following sul robot}\label{sec:lab_wf}
+
+\section{Localizzazione e SLAM sul robot}\label{sec:lab_slam}
+
+\section{Confronto con la simulazione}\label{sec:confronto}
+
+% =============================================================================
+\chapter{Conclusioni e sviluppi futuri}\label{cap:conclusioni}
+% Cosa funziona, numeri chiave, limiti, cosa si potrebbe fare dopo.
+% =============================================================================
+
+\appendix
+\chapter{Parametri}\label{app:parametri}
+% Tabelle dei parametri di rilevamento, controllore, EKF e SLAM con il motivo di ogni
+% valore (i commenti dei YAML sono già scritti per questo).
+
+\backmatter
+\bibliographystyle{unsrt}
+\bibliography{tesi}
+
+\end{document}
