@@ -37,7 +37,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 
-from limo_wf.wall_geometry_detection import SIDE_LEFT, SIDE_RIGHT
+from limo_wf.wall_geometry_detection import SIDE_LEFT
 
 
 class Phase:
