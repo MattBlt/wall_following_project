@@ -8,6 +8,12 @@
 #   ./run_slam.sh base analisi/dati/wf_v040_01
 #   ./run_slam.sh chiusura_off analisi/dati/wf_v040_0*
 #   RATE=2 ./run_slam.sh base analisi/dati/wf_v040_01      # riproduzione a 2x
+#   EKF=noicr ./run_slam.sh base analisi/dati/wf_v040_01   # EKF rifatto, senza odom_icr
+#
+# EKF=icr|noicr: l'EKF gira di nuovo durante il replay sui sensori registrati
+# (/odom_noisy, /imu_noisy), con o senza odom_icr; la TF odom -> base_link della bag
+# non si usa. Serve al confronto A/B dell'ingresso dell'EKF sugli STESSI dati.
+# Vuoto (default): TF registrata, come prima. Uscita in slam/<variante>_ekf_<EKF>/.
 #
 # variante:  'base'  = solo config/slam_toolbox.yaml (quello installato)
 #            <nome>  = slam_toolbox.yaml + analisi/varianti_slam/<nome>.yaml sopra
@@ -18,8 +24,8 @@
 # tutte le scansioni in coda): stessa bag + stessi parametri = stesso risultato,
 # anche con RATE > 1. Va verificato una volta (passo 3.4 del piano).
 #
-# Uscita: analisi/dati/slam/<variante>/<prova>/   bag d'uscita + YAML usati
-#         analisi/dati/slam/<variante>/<prova>.log
+# Uscita: $DATI/slam/<variante>/<prova>/   bag d'uscita + YAML usati
+#         $DATI/slam/<variante>/<prova>.log   (DATI default analisi/dati/da_ordinare)
 
 set +u    # gli script di setup di ROS usano variabili non definite. Niente 'set -m'.
 
@@ -31,7 +37,8 @@ TIMEOUT_PLAY=3600       # s oltre i quali la riproduzione è considerata piantat
 ATTESA_FINE=8           # s dopo la fine della bag: > map_update_interval (5 s),
                         # così l'ultima /map entra nella bag d'uscita
 GRAZIA=10
-DATI=analisi/dati
+# uscita: $DATI/slam/<variante> (vedi analisi/dati/README.md)
+DATI="${DATI:-analisi/dati/da_ordinare}"
 
 # ingressi rigiocati; /odom e /odometry/filtered non servono a slam_toolbox ma
 # finiscono nella bag d'uscita, così l'analisi legge un file solo
@@ -41,7 +48,7 @@ OUT_TOPIC="/tf /map /odom /odometry/filtered /pose /slam_toolbox/graph_visualiza
 
 # Tutto ciò che può pubblicare /tf o /clock: se Gazebo o un EKF fossero vivi, la TF
 # rigiocata si mescolerebbe con quella vera.
-PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter lib/limo_wf/homing lib/limo_wf/odom_icr
           odom_noise imu_noise ekf_node slam_toolbox_node rviz2 square_drive_test
           twist_watchdog robot_state_publisher joint_state_publisher
           "ros2 bag play" "ros2 bag record")
@@ -92,7 +99,7 @@ ferma() {
     wait "$pid" 2>/dev/null
 }
 
-trap 'echo; echo "interrotto"; ferma "$bag_pid"; ferma "$launch_pid"; pulisci; exit 130' INT TERM
+trap 'echo; echo "interrotto"; ferma "$bag_pid"; ferma "$ekf_pid"; ferma "$launch_pid"; pulisci; exit 130' INT TERM
 
 if [ "$#" -lt 2 ]; then
     echo "uso: $0 <variante> <cartella prova> [<cartella prova> ...]"
@@ -120,7 +127,16 @@ cat > "$QOS" <<'EOF'
   durability: transient_local
 EOF
 
-uscita="$DATI/slam/$variante"
+EKF="${EKF:-}"
+case "$EKF" in
+    "") ;;
+    icr|noicr)
+        IN_TOPIC="/scan /tf_static /clock /odom /odom_noisy /imu_noisy"
+        if [ "$EKF" = icr ]; then ekf_icr=true; else ekf_icr=false; fi ;;
+    *) echo "EKF deve essere icr, noicr o vuoto"; exit 1 ;;
+esac
+
+uscita="$DATI/slam/$variante${EKF:+_ekf_$EKF}"
 mkdir -p "$uscita"
 
 for prova in "$@"; do
@@ -162,14 +178,21 @@ for prova in "$@"; do
         echo "ingresso:  $prova"
         echo "variante:  $variante ${extra:+($extra)}"
         echo "rate:      $RATE"
+        echo "ekf:       ${EKF:-TF registrata}"
     } >>"$log"
     if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
         echo "ATTENZIONE: albero sporco, modifiche non committate" | tee -a "$log"
     fi
 
     ros2 launch limo_wf_bringup slam.launch.py topic_map:=topics_sim.yaml \
-        use_sim_time:=true sync:=true extra_params:="$extra" >>"$log" 2>&1 </dev/null &
+        use_sim_time:=true sync:=true ${extra:+extra_params:="$extra"} >>"$log" 2>&1 </dev/null &
     launch_pid=$!
+    ekf_pid=""
+    if [ -n "$EKF" ]; then
+        ros2 launch limo_wf_bringup ekf.launch.py topic_map:=topics_sim.yaml \
+            use_sim_time:=true ekf_icr:=$ekf_icr >>"$log" 2>&1 </dev/null &
+        ekf_pid=$!
+    fi
 
     echo -n "    avvio"
     inizio=$SECONDS
@@ -216,6 +239,7 @@ for prova in "$@"; do
     sleep "$ATTESA_FINE"
 
     ferma "$bag_pid"
+    ferma "$ekf_pid"
     ferma "$launch_pid"
     pulisci
     echo "    fatto: $dest"
@@ -224,4 +248,4 @@ done
 rm -f "$QOS"
 
 echo "analisi:"
-echo "  cd analisi && env -u PYTHONPATH uv run confronto_slam.py dati/slam/$variante/*/"
+echo "  cd analisi && env -u PYTHONPATH uv run confronto_slam.py ${DATI#analisi/}/slam/$variante/*/"

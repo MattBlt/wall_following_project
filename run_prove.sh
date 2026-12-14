@@ -25,7 +25,7 @@ GRAZIA=10               # s concessi a un processo per chiudersi da solo
 # Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
 # gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
 # Array e non stringa: "gz camera" contiene uno spazio.
-PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter lib/limo_wf/homing lib/limo_wf/odom_icr
           odom_noise imu_noise ekf_node slam_toolbox_node rviz2 square_drive_test
           twist_watchdog robot_state_publisher joint_state_publisher)
 
@@ -84,6 +84,9 @@ ferma() {
 
 trap 'echo; echo "interrotto"; pulisci; exit 130' INT TERM
 
+DATI="${DATI:-analisi/dati/da_ordinare}"   # vedi analisi/dati/README.md
+mkdir -p "$DATI"
+
 if [ "$#" -eq 0 ]; then
     echo "uso: $0 <seed> [<seed> ...]"
     exit 1
@@ -91,8 +94,8 @@ fi
 
 for seed in "$@"; do
     nome="quadrato_$(printf '%02d' "$seed")"
-    dest="analisi/dati/$nome"
-    log="analisi/dati/$nome.log"
+    dest="$DATI/$nome"
+    log="$DATI/$nome.log"
 
     if [ -e "$dest" ]; then
         echo "[$nome] esiste gia', salto"
@@ -143,7 +146,7 @@ for seed in "$@"; do
     sleep 4            # margine perche' il robot si assesti a terra
     echo " ok"
 
-    ros2 bag record -o "$dest" /odom /odom_noisy /imu /imu_noisy /odometry/filtered >>"$log" 2>&1 </dev/null &
+    ros2 bag record -o "$dest" /odom /odom_noisy /odom_icr /imu /imu_noisy /odometry/filtered >>"$log" 2>&1 </dev/null &
     bag_pid=$!
 
     t=0
@@ -177,5 +180,5 @@ for seed in "$@"; do
 done
 
 echo "tutte le prove completate."
-echo "verifica:  wc -l analisi/dati/quadrato_*/*_odom*.csv"
+echo "verifica:  wc -l $DATI/quadrato_*/*_odom*.csv"
 echo "i due file di ogni prova devono avere lo stesso numero di righe."

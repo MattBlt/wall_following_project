@@ -34,13 +34,14 @@ CONTROLLORE=/wall_follow_controller
 # /tf /tf_static /clock (fase 3): servono per rigiocare la bag in slam_toolbox con
 # run_slam.sh. /tf contiene odom -> base_link dell'EKF; /clock porta il tempo simulato,
 # con cui sono marcati gli header (il recorder marca i messaggi con l'ora di sistema).
-TOPIC="/scan /wall_info /cmd_vel /odom /odom_noisy /imu /imu_noisy /odometry/filtered /tf /tf_static /clock"
-DATI=analisi/dati
+TOPIC="/scan /wall_info /cmd_vel /odom /odom_noisy /odom_icr /imu /imu_noisy /odometry/filtered /yaw_yield_estimate /tf /tf_static /clock"
+# uscita: mai piu' sciolta in analisi/dati (vedi analisi/dati/README.md)
+DATI="${DATI:-analisi/dati/da_ordinare}"
 
 # Tutti i processi che una prova avvia, per pulisci() e per la guardia contro
 # gli orfani: un pattern per elemento, cercato nella riga di comando (pgrep -f).
 # Array e non stringa: "gz camera" contiene uno spazio.
-PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter
+PROCESSI=(gzserver gzclient "gz camera" wall_follow_controller wall_detection lap_counter lib/limo_wf/homing lib/limo_wf/odom_icr
           odom_noise imu_noise ekf_node slam_toolbox_node rviz2 square_drive_test
           twist_watchdog robot_state_publisher joint_state_publisher)
 
@@ -237,4 +238,4 @@ for v in "$@"; do
     done
 done
 echo "tutte le prove completate. Analisi:"
-echo "  cd analisi && env -u PYTHONPATH uv run criterio_uscita.py dati/wf_v*/ --giri $GIRI --msg ../src/limo_wf_msgs/msg/WallInfo.msg"
+echo "  cd analisi && env -u PYTHONPATH uv run criterio_uscita.py ${DATI#analisi/}/wf_v*/ --giri $GIRI --msg ../src/limo_wf_msgs/msg/WallInfo.msg"

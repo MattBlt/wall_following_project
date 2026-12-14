@@ -164,7 +164,10 @@ def analizza(cartella, args):
         if not args.senza_allineamento:
             S = allinea(S, V, kr)
         e_pos = np.linalg.norm(S[:, :2] - V[:, :2], axis=1)
+        # srotolato: errore di yaw continuo anche oltre ±180°
         e_yaw = wrap(S[:, 2] - V[:, 2])
+        ok = ~np.isnan(e_yaw)          # unwrap propagherebbe i nan
+        e_yaw[ok] = np.unwrap(e_yaw[ok])
         p_pos = errore_posizione_previsto(V[:, :2], prev_yaw[k], kr)
         p_pos[:kr] = np.nan
         traiettorie[k] = S
