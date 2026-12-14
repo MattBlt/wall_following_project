@@ -1,0 +1,46 @@
+caso,variante,esito,tempo_s,errore_cm,errore_deg,retro_cm,percorso_m,gioco_min_cm
+"fine giro: 12 cm prima, 20°",gazebo,fatto,24.8,0.6,-0.4,0.0,0.51,1.7
+"fine giro: 12 cm prima, 20°",reale,fatto,24.9,0.7,-0.6,0.0,0.51,1.7
+"fine giro: 12 cm prima, 20°","gazebo, rumore 1 cm",fatto,37.3,1.0,0.7,0.8,0.5,1.7
+"fine giro: 12 cm prima, 20°","gazebo, resa non compensata",fatto,28.1,0.6,-0.0,0.0,0.51,1.7
+"fine giro: 12 cm prima, 20°","gazebo, guida base_link",fallito,28.8,18.9,-0.6,0.0,0.0,-7.5
+"12 cm oltre, -10°",gazebo,fatto,24.1,0.6,-0.6,0.0,0.39,4.8
+"12 cm oltre, -10°",reale,fatto,24.1,0.7,-0.2,0.0,0.39,4.7
+"12 cm oltre, -10°","gazebo, rumore 1 cm",fatto,27.1,1.6,-0.6,0.0,0.38,5.8
+"12 cm oltre, -10°","gazebo, resa non compensata",fatto,27.4,0.6,0.0,0.0,0.39,4.8
+"12 cm oltre, -10°","gazebo, guida base_link",fallito,28.5,18.8,-0.4,0.0,0.0,-7.5
+"1.5 m, 90°",gazebo,fatto,22.3,0.7,-0.2,0.0,0.95,4.7
+"1.5 m, 90°",reale,fatto,21.3,0.7,-0.2,0.0,0.91,4.7
+"1.5 m, 90°","gazebo, rumore 1 cm",fatto,34.4,1.9,-0.2,0.0,0.96,5.3
+"1.5 m, 90°","gazebo, resa non compensata",fatto,25.6,0.7,-0.2,0.0,0.95,4.7
+"1.5 m, 90°","gazebo, guida base_link",fallito,24.2,18.9,0.3,0.0,0.0,-7.5
+"0.3 m, alle spalle",gazebo,fatto,28.2,0.6,-0.3,0.0,0.42,4.8
+"0.3 m, alle spalle",reale,fatto,28.0,0.7,-0.3,0.0,0.4,4.8
+"0.3 m, alle spalle","gazebo, rumore 1 cm",fatto,30.3,1.1,-0.3,0.0,0.4,5.3
+"0.3 m, alle spalle","gazebo, resa non compensata",fatto,32.7,0.7,0.0,0.0,0.42,4.8
+"0.3 m, alle spalle","gazebo, guida base_link",fallito,28.6,18.9,-0.5,0.0,0.0,-7.5
+"H lungo la parete x = 0, a 0.4 m/s",gazebo,fatto,24.8,0.6,-0.6,0.0,2.16,2.0
+"H lungo la parete x = 0, a 0.4 m/s",reale,fatto,25.3,0.6,-0.4,0.0,2.21,2.2
+"H lungo la parete x = 0, a 0.4 m/s","gazebo, rumore 1 cm",fatto,35.7,1.0,-0.7,0.0,2.21,0.8
+"H lungo la parete x = 0, a 0.4 m/s","gazebo, resa non compensata",fatto,27.6,0.7,0.1,0.0,2.16,3.1
+"H lungo la parete x = 0, a 0.4 m/s","gazebo, guida base_link",fallito,55.6,18.9,-0.4,0.0,0.69,-7.5
+H a metà stanza,gazebo,fatto,44.0,0.6,-0.2,0.0,5.66,4.7
+H a metà stanza,reale,fatto,43.1,0.7,-0.3,0.0,5.61,4.8
+H a metà stanza,"gazebo, rumore 1 cm",fatto,43.8,1.2,-0.4,0.0,5.67,4.9
+H a metà stanza,"gazebo, resa non compensata",fatto,47.8,0.6,-0.0,0.0,5.66,4.7
+H a metà stanza,"gazebo, guida base_link",fallito,47.3,19.0,0.3,0.0,0.0,-7.5
+H lungo la parete x = 12,gazebo,fatto,63.5,0.6,-0.2,0.0,11.25,4.7
+H lungo la parete x = 12,reale,fatto,63.2,0.6,-0.4,0.0,11.2,4.7
+H lungo la parete x = 12,"gazebo, rumore 1 cm",fatto,65.2,2.1,-0.3,0.0,11.26,5.3
+H lungo la parete x = 12,"gazebo, resa non compensata",fatto,66.4,0.6,-0.1,0.0,11.25,4.7
+H lungo la parete x = 12,"gazebo, guida base_link",fallito,67.3,18.9,-0.3,0.0,0.0,-7.5
+H in fondo alla rientranza,gazebo,fatto,46.7,0.6,-0.6,0.0,7.28,4.7
+H in fondo alla rientranza,reale,fatto,44.7,0.7,-0.5,0.0,7.27,4.5
+H in fondo alla rientranza,"gazebo, rumore 1 cm",fatto,48.4,0.8,-0.3,0.0,7.32,4.8
+H in fondo alla rientranza,"gazebo, resa non compensata",fatto,49.3,0.6,-0.1,0.0,7.28,4.7
+H in fondo alla rientranza,"gazebo, guida base_link",fallito,72.5,18.9,-0.2,0.0,0.68,-7.5
+"H vicino al vertice (9, 3)",gazebo,fatto,56.9,0.6,-0.2,0.0,9.23,4.4
+"H vicino al vertice (9, 3)",reale,fatto,57.0,0.7,-0.3,0.0,9.2,4.7
+"H vicino al vertice (9, 3)","gazebo, rumore 1 cm",fatto,56.7,1.6,-0.7,0.0,9.21,4.4
+"H vicino al vertice (9, 3)","gazebo, resa non compensata",fatto,60.3,0.7,-0.0,0.0,9.23,4.5
+"H vicino al vertice (9, 3)","gazebo, guida base_link",fallito,60.7,18.8,-0.3,0.0,0.0,-7.5

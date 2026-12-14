@@ -5,7 +5,6 @@ topics:
     odom:               /odom
     imu:                /imu
     cmd_vel:            /cmd_vel
-    depth_points:       /camera/depth/points
     # ingressi dell'EKF: in simulazione i topic con il modello d'errore,
     # sul robot quelli della piattaforma
     ekf_odom:           /odom
@@ -16,4 +15,12 @@ frames:
     odom:               odom
     map:                map
     laser:              laser_link
-    camera:             camera_depth_frame
+
+# Parametri della piattaforma, stimati dalle bag del laboratorio (giro_slam_01/02, 3/12):
+# resa e ritardo da /cmd_vel contro il giroscopio, icr_x con ICP fra scansioni
+# successive. Stime da confermare con una prova dedicata (vedi analisi/banco/README.md).
+robot:
+    yaw_yield:          0.89    # valore di partenza della stima in linea (0.87-0.90 nei due giri)
+    actuator_lag:       0.10    # [s] costante di tempo 0.06-0.12, ritardo ~0
+    icr_x:              0.085   # [m] 0.092 e 0.077 nei due giri. Nel dubbio meglio
+                                #     sottostimarlo: sovrastimato taglia lo spigolo

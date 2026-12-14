@@ -5,7 +5,6 @@ topics:
     odom:               /odom
     imu:                /imu
     cmd_vel:            /cmd_vel
-    depth_points:       /limo_camera/camera_points
     # ingressi dell'EKF: in simulazione i topic con il modello d'errore,
     # sul robot quelli della piattaforma
     ekf_odom:           /odom_noisy
@@ -16,4 +15,12 @@ frames:
     odom:               odom
     map:                map
     laser:              laser_link
-    camera:             depth_link
+
+# Parametri della piattaforma, identificati dalla bag wf_v040_01 (9/12/2026) con
+# analisi/banco/identifica_attuatore.py. Spiegazione: analisi/banco/README.md.
+robot:
+    yaw_yield:          1.0     # partenza della stima in linea: si parte senza saperla
+                                #     (identificata dalle bag: 0.77; la stima ci arriva da sola)
+    actuator_lag:       0.14    # [s] ritardo puro 0.06 + costante di tempo 0.08
+    icr_x:              0.098   # [m] il robot ruota attorno a un punto 9.8 cm davanti a
+                                #     base_link: vy = -icr_x * omega (rms 6 mm/s)

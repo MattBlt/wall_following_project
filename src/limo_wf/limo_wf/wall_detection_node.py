@@ -13,6 +13,7 @@ import math
 
 import rclpy
 from geometry_msgs.msg import Point
+from rcl_interfaces.msg import SetParametersResult
 from rclpy.duration import Duration
 from rclpy.node import Node
 from rclpy.qos import qos_profile_sensor_data
@@ -24,7 +25,7 @@ from visualization_msgs.msg import Marker, MarkerArray
 from limo_wf_msgs.msg import WallInfo
 from limo_wf.wall_geometry_detection import (
     SIDE_LEFT, SIDE_RIGHT, DetectionParams, WallTracker, detect_wall, scan_to_points,
-    follow_reference,
+    follow_reference, shift_segment, wall_end_ahead,
 )
 
 
@@ -53,10 +54,23 @@ class WallDetection(Node):
         self.declare_parameter('max_wall_distance', 2.0)
         self.declare_parameter('max_wall_angle_deg', 60.0)
         self.declare_parameter('corner_max_distance', 0.60)
-        self.declare_parameter('front_half_width', 0.20)
+        self.declare_parameter('front_half_width', 0.14)
         self.declare_parameter('front_exclude_tol', 0.08)
         self.declare_parameter('switch_margin', 0.10)
         self.declare_parameter('publish_markers', True)
+        # Punto di controllo: posizione sull'asse x di base_link del punto che si muove
+        # come un uniciclo (proiezione del centro di istantanea rotazione del robot a
+        # slittamento). Le grandezze ref_* sono riferite a lui. Arriva dalla sezione
+        # 'robot' di topics_*.yaml tramite il launch (Gazebo 0.098 m, LIMO ~0.085 m).
+        self.declare_parameter('control_point_x', 0.0)
+        # Correzione dell'orientamento del LiDAR, sommata allo yaw letto dal TF.
+        # Sul LIMO reale (3/12/2026) a robot parallelo alla parete angle valeva
+        # +0.2 rad: il TF del driver dichiara yaw 0 ma il sensore non punta dritto.
+        # Valore = -(angle letto a robot fermo e parallelo), in gradi. Modificabile
+        # a caldo:  ros2 param set /wall_detection laser_yaw_offset_deg -11.5
+        self.declare_parameter('laser_yaw_offset_deg', 0.0)
+        self.yaw_offset = math.radians(self.get_parameter('laser_yaw_offset_deg').value)
+        self.add_on_set_parameters_callback(self.on_param_change)
 
         self.laser_frame = self.get_parameter('laser_frame').value
         self.base_frame = self.get_parameter('base_frame').value
@@ -88,6 +102,7 @@ class WallDetection(Node):
         )
         self.tracker = WallTracker(self.params)
         self.last_corner = False
+        self.control_x = float(self.get_parameter('control_point_x').value)
 
         # TF statica laser -> base_link: letta una volta e tenuta in cache
         self.tf_buffer = Buffer()
@@ -100,7 +115,8 @@ class WallDetection(Node):
         self.pub = self.create_publisher(WallInfo, 'wall_info', 10)
         self.marker_pub = self.create_publisher(MarkerArray, 'wall_markers', 10)
 
-        self.get_logger().info(f'wall_detection avviato, lato: {side_str}')
+        self.get_logger().info(f'wall_detection avviato, lato: {side_str}, punto di '
+                               f'controllo a x = {self.control_x:.3f} m')
 
 
     # ------------------------------------------------------------------ #
@@ -119,11 +135,31 @@ class WallDetection(Node):
                 throttle_duration_sec=2.0)
             return False
         t, q = tf.transform.translation, tf.transform.rotation
-        self.laser_pose = (t.x, t.y, yaw_from_quaternion(q))
+        self.laser_yaw_tf = yaw_from_quaternion(q)
+        self.laser_pose = (t.x, t.y, self.laser_yaw_tf + self.yaw_offset)
         self.get_logger().info(
             f'laser in {self.base_frame}: x={t.x:.3f} y={t.y:.3f} '
-            f'yaw={math.degrees(self.laser_pose[2]):.1f} gradi')
+            f'yaw TF={math.degrees(self.laser_yaw_tf):.1f} gradi, '
+            f'correzione {math.degrees(self.yaw_offset):+.1f} gradi')
         return True
+
+    def on_param_change(self, params):
+        """Solo laser_yaw_offset_deg si applica a caldo; gli altri al riavvio."""
+        for prm in params:
+            if prm.name != 'laser_yaw_offset_deg':
+                continue
+            if prm.type_ not in (prm.Type.DOUBLE, prm.Type.INTEGER):
+                return SetParametersResult(successful=False,
+                                           reason='laser_yaw_offset_deg: serve un numero')
+            self.yaw_offset = math.radians(float(prm.value))
+            if self.laser_pose is not None:
+                x, y, _ = self.laser_pose
+                self.laser_pose = (x, y, self.laser_yaw_tf + self.yaw_offset)
+            # la parete inseguita fin qui era stimata con l'angolo vecchio
+            self.tracker = WallTracker(self.params)
+            self.get_logger().info(
+                f'correzione yaw del laser: {math.degrees(self.yaw_offset):+.1f} gradi')
+        return SetParametersResult(successful=True)
     
 
     def log_scan_info(self, msg: LaserScan):
@@ -149,7 +185,7 @@ class WallDetection(Node):
         est = detect_wall(points, self.params, self.tracker)
         ref = follow_reference(points, est.wall, est.distance, est.angle,
                                self.params.side, self.params.corner_max_distance,
-                               was_corner=self.last_corner)
+                               was_corner=self.last_corner, control_x=self.control_x)
         self.last_corner = ref is not None and ref[2]
 
         out = WallInfo()
@@ -171,6 +207,7 @@ class WallDetection(Node):
         else:
             out.ref_valid = True
             out.ref_distance, out.ref_angle, out.ref_corner = ref
+        out.wall_end_ahead = float(wall_end_ahead(shift_segment(est.wall, self.control_x)))
         self.pub.publish(out)
 
         if not est.detected:

@@ -37,7 +37,7 @@ class DetectionParams:
     corner_max_distance: float = 0.60               # follow_reference      [m]
 
     # corridoio frontale: LIMO largo ~0.22 m
-    front_half_width: float = 0.20                  # front_clearance       [m]
+    front_half_width: float = 0.14                  # front_clearance       [m]
     front_exclude_tol: float = 0.08                 # [m] un punto entro questa distanza dalla
                                                     # retta della parete seguita appartiene a
                                                     # quella parete, non a un ostacolo
@@ -365,6 +365,36 @@ def detect_wall(points: np.ndarray, params: DetectionParams,
     )
 
 
+def shift_segment(seg: Optional[Segment], dx: float) -> Optional[Segment]:
+    """Lo stesso segmento visto da un punto spostato di dx lungo l'asse x del robot.
+
+    Serve per riferire distanza e spigolo al punto di controllo invece che a
+    base_link: la retta e l'angolo non cambiano, cambiano offset ed estremi."""
+    if seg is None or dx == 0.0:
+        return seg
+    d = np.array([dx, 0.0])
+    return replace(seg, points=seg.points - d, offset=float(seg.offset - seg.normal @ d),
+                   p_start=seg.p_start - d, p_end=seg.p_end - d)
+
+
+def wall_end_ahead(wall: Optional[Segment]) -> float:
+    """Distanza, lungo la parete, dal piede della perpendicolare all'estremo anteriore
+    del segmento seguito (quello con x maggiore). inf se il piede e' gia' fuori dal
+    segmento o se non c'e' parete. Serve all'anteprima dell'orbita: il controllore
+    accende il feedforward quando mancano v*actuator_lag metri allo spigolo."""
+    if wall is None:
+        return math.inf
+    a, b = wall.p_start, wall.p_end
+    e = b - a
+    L = float(np.linalg.norm(e))
+    if L < 1e-9:
+        return math.inf
+    u = float(np.dot(-a, e) / L)          # piede, misurato da a verso b
+    if not 0.0 <= u <= L:
+        return math.inf
+    return (L - u) if b[0] >= a[0] else u
+
+
 def tangent_angle(c):
     """Orientamento della tangente alla circonferenza centrata nel robot che passa
     per c, con la stessa convenzione di Segment.angle (tangente con x >= 0)."""
@@ -375,8 +405,12 @@ def tangent_angle(c):
 
 
 def follow_reference(points, wall, distance, angle, side, max_distance, ahead_tol=0.10,
-                     was_corner=False, keep_tol=0.10):
+                     was_corner=False, keep_tol=0.10, control_x=0.0):
     """Riferimento da inseguire: (distanza, angolo, corner) oppure None.
+    - control_x: posizione sull'asse x del robot del punto di controllo. Tutte le
+      distanze sono riferite a quel punto, non a base_link (vedi la nota sul centro
+      di istantanea rotazione in shift_segment e nel controllore). Con 0 si ritrova
+      il comportamento originale.
     - parete presente e piede oltre un estremo c: se c è davanti al robot
       (c_x >= ahead_tol) si segue la retta, (distance, angle, False);
       altrimenti c è lo spigolo, (|c|, tangent_angle(c), True);
@@ -387,6 +421,11 @@ def follow_reference(points, wall, distance, angle, side, max_distance, ahead_to
       corner = True solo se è già alle spalle del robot (c_x < 0);
       se era già spigolo (was_corner) resta tale finché c_x < keep_tol;
       None se non ci sono punti sul lato o il più vicino è oltre max_distance."""
+    if control_x != 0.0:
+        points = points - np.array([control_x, 0.0])
+        wall = shift_segment(wall, control_x)
+        if wall is not None:
+            distance = wall.offset
     if wall is not None:
         a, b = wall.p_start, wall.p_end
         e = b - a

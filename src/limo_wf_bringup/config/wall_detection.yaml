@@ -53,7 +53,10 @@ wall_detection:
     switch_margin: 0.10           # [m]
 
     # --- corridoio frontale
-    front_half_width: 0.20        # [m] LIMO largo ~0.22 m, piu' margine.
+    front_half_width: 0.14        # [m] LIMO largo ~0.22 m, piu' 3 cm per lato. Era 0.20:
+                                  # sugli smussi a 45 gradi il bordo sinistro del
+                                  # corridoio toccava la diagonale ~25 cm prima del
+                                  # centro e la virata partiva troppo presto (10/12).
                                   # front_distance e' leggermente pessimista: e' il
                                   # minimo su molti punti rumorosi, quindi cade
                                   # sotto il valore vero. Per un anello di velocita'
@@ -62,6 +65,10 @@ wall_detection:
                                   # della parete seguita appartiene a quella parete,
                                   # non a un ostacolo. Serve per non far scattare
                                   # la frenata quando il muro e' inclinato.
+
+    # --- punto di controllo
+    # control_point_x NON sta qui: dipende dal robot e arriva dalla sezione 'robot' di
+    # topics_*.yaml (icr_x). Le grandezze ref_* di WallInfo sono riferite a quel punto.
 
     # --- debug
     publish_markers: true         # MarkerArray su wall_markers per RViz

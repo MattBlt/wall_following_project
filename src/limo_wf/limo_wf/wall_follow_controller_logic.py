@@ -15,6 +15,21 @@ Dinamica dell'anello chiuso:
 
 cioe' un secondo ordine con omega_n = sqrt(v*K_d) e zeta = K_psi/(2*sqrt(v*K_d)).
 I guadagni si ricavano invertendo: si sceglie il comportamento, non il guadagno.
+
+Modello dell'attuatore (9/12/2026). Il LIMO e' un robot a slittamento (skid-steer) e non
+e' un uniciclo ideale: identificato dalle bag (analisi/banco/README.md)
+
+    omega_vera = yaw_yield * omega_comandata, in ritardo di ~actuator_lag secondi
+    v_laterale = -icr_x * omega_vera   (ruota attorno a un punto icr_x davanti a base_link)
+
+Le tre correzioni, una per effetto:
+  - resa:     si comanda omega / k_hat, con k_hat stimata in linea dal giroscopio
+              (integratore sulla resa, _adapt_yield; yaw_yield e' il valore di partenza);
+  - ICR:      distanze e spigoli sono riferiti al punto x = icr_x, che si muove davvero
+              come un uniciclo (in wall_detection, parametro control_point_x);
+  - ritardo:  il feedforward dell'orbita parte quando allo spigolo mancano
+              v*(actuator_lag + dt/2)
+              metri (anteprima, qui in update, con WallInfo.wall_end_ahead).
 """
 
 from __future__ import annotations
@@ -78,6 +93,21 @@ class ControlParams:
     v_turn: float = 0.25               # [m/s] velocita' lungo l'arco
     turn_radius_min: float = 0.22      # [m] raggio minimo dell'arco
     v_orbit: float = 0.30              # [m/s] velocita' massima attorno allo spigolo
+    arc_hold_angle_deg: float = 10.0   # [gradi] la virata ad arco non finisce finche' la
+                                       # parete seguita diverge di piu' di cosi' nel verso
+                                       # opposto alla virata (smussi a 45 gradi: vedi _compute)
+
+    # --- modello dell'attuatore (robot a slittamento, skid-steer).
+    # Identificati dalle bag (9/12/2026): Gazebo 0.77 / 0.14 s, LIMO reale ~0.89 / ~0.10 s.
+    yaw_yield: float = 1.0             # resa in rotazione: omega vera = yaw_yield * omega comandata.
+                                       # Con yaw_yield_adapt e' solo il valore di partenza della stima
+    actuator_lag: float = 0.0          # [s] ritardo + costante di tempo fra comando e omega vera
+    yaw_yield_adapt: bool = True       # stima la resa in linea dal giroscopio (integratore su k)
+    yaw_yield_rate: float = 2.0        # [1/s] velocita' della stima: costante di tempo 1/rate in curva
+    yaw_yield_min_omega: float = 0.3   # [rad/s] si stima solo quando la rotazione attesa supera questa
+    yaw_yield_steady: float = 0.15     # si stima solo se il comando differisce dalla risposta attesa
+                                       # meno di questa frazione (regime, non transitorio)
+    yaw_yield_bounds: tuple = (0.5, 1.2)
 
 
 @dataclass
@@ -96,8 +126,13 @@ class WallFollowController:
         self.phase = Phase.FOLLOW
         self.advanced = 0.0            # [m] percorsi dritti da quando ha perso
         self.turned = 0.0              # [rad] ruotati da quando cerca
+        self.arc_last = False          # l'ultimo ciclo era una virata ad arco
+        self.arc_R = 0.0               # [m] raggio dell'ultima virata ad arco
         self.turn_sign = 1.0           # verso della rotazione in corso
         self.v_prev = 0.0
+        self.k_hat = params.yaw_yield     # stima in linea della resa (parte dal parametro)
+        self.u_model = 0.0                # risposta attesa dell'attuatore con k = 1
+        self.omega_sent = 0.0             # ultimo omega inviato
         self.arc_active = False
 
     def gains(self):
@@ -136,7 +171,56 @@ class WallFollowController:
         v = math.sqrt(2.0 * self.decel() * (front - p.front_stop))
         return max(p.v_floor, min(p.v_nominal, v))
 
-    def update(self, wall_detected, distance, angle, front_distance, dt, corner=False):
+    def yaw_yield_estimate(self) -> float:
+        """Resa in rotazione usata adesso: la stima in linea, o il parametro fisso."""
+        return self.k_hat if self.params.yaw_yield_adapt else self.params.yaw_yield
+
+    def _adapt_yield(self, omega_meas: float, dt: float):
+        """Integratore sulla resa k.
+
+        Il modello dell'attuatore dice che il robot esegue omega_vera = k * F(omega_inviata),
+        con F un primo ordine di costante di tempo actuator_lag. Si propaga F sul comando
+        effettivamente inviato al passo prima (u = risposta attesa con k = 1, media sul
+        periodo, per confrontarla con la media del giroscopio sullo stesso periodo) e si
+        corregge la stima con l'errore di rapporto:
+
+            k_hat <- k_hat + rate * dt * (omega_gyro / u - k_hat)
+
+        cioe' un filtro del primo ordine sul rapporto misurato, ovvero un integratore
+        sull'errore. Si aggiorna solo in curva (|u| abbastanza grande): sui dritti il
+        rapporto non e' definito e il rumore del giroscopio dominerebbe."""
+        p = self.params
+        T = max(p.actuator_lag, 1e-3)
+        a = math.exp(-dt / T)
+        w_in = self.omega_sent
+        u_mean = w_in + (self.u_model - w_in) * (T / dt) * (1.0 - a)
+        self.u_model = w_in + (self.u_model - w_in) * a
+        if (not p.yaw_yield_adapt or omega_meas is None or not math.isfinite(omega_meas)
+                or abs(u_mean) < p.yaw_yield_min_omega):
+            return
+        # solo a comando quasi costante: nei transitori (ingresso e uscita dalle curve)
+        # il modello del primo ordine non coglie il ritardo puro e il rapporto e' falso
+        if abs(w_in - u_mean) > p.yaw_yield_steady * abs(u_mean):
+            return
+        ratio = omega_meas / u_mean
+        lo, hi = p.yaw_yield_bounds
+        g = min(1.0, p.yaw_yield_rate * dt)
+        self.k_hat = max(lo, min(hi, self.k_hat + g * (ratio - self.k_hat)))
+
+    def update(self, wall_detected, distance, angle, front_distance, dt, corner=False,
+               wall_end=math.inf, omega_meas=None):
+        """omega_meas: rotazione misurata dal giroscopio, media sull'ultimo periodo
+        (None se non c'e': la resa resta quella di partenza)."""
+        p = self.params
+        self._adapt_yield(omega_meas, dt)
+        # anteprima dell'orbita: lo spigolo lo si vede in media mezzo periodo dopo averlo
+        # passato (eta' della scansione) e l'attuatore risponde dopo ~actuator_lag secondi,
+        # quindi il feedforward va acceso quando allo spigolo mancano
+        # v*(actuator_lag + dt/2) metri, non quando lo si e' gia' superato
+        lead = self.v_prev * (p.actuator_lag + 0.5 * dt)
+        if (not corner and wall_detected and math.isfinite(wall_end)
+                and 0.0 <= wall_end <= lead):
+            corner = True
         cmd = self._compute(wall_detected, distance, angle, front_distance, dt, corner)
         if cmd.v <= 0.0:
             v = 0.0                      # fermate e rotazioni sul posto: subito
@@ -149,11 +233,18 @@ class WallFollowController:
             omega = cmd.omega * v / cmd.v
         else:
             omega = cmd.omega
+        # compensazione della resa in rotazione: il robot ne esegue yaw_yield, quindi si
+        # comanda omega/yaw_yield. Cosi' l'anello chiuso ha i guadagni di progetto e il
+        # feedforward dell'orbita produce davvero la curvatura 1/d.
+        # max_omega limita la rotazione VERA voluta, quindi si satura prima di dividere.
+        omega = max(-p.max_omega, min(p.max_omega, omega)) / max(self.yaw_yield_estimate(), 0.1)
+        self.omega_sent = omega
         return Command(v, omega, cmd.active, cmd.reason)
 
     def _compute(self, wall_detected: bool, distance: float, angle: float,
                  front_distance: float, dt: float, corner=False) -> Command:
         self.arc_active = False
+        was_arc, self.arc_last = self.arc_last, False      # il ciclo prima era un arco?
         p = self.params
         s = 1.0 if p.side == SIDE_LEFT else -1.0
         front = front_distance if math.isfinite(front_distance) else math.inf
@@ -161,10 +252,25 @@ class WallFollowController:
 
         turning_away = self.phase == Phase.TURN and self.turn_sign == -s
         arc_exit = p.front_turn + (p.front_release if turning_away else 0.0)
-        if self.phase != Phase.LOST and p.front_stop <= front < arc_exit:
+        # Smusso a 45 gradi: il corridoio frontale e' largo +-front_half_width e il suo
+        # bordo tocca la diagonale prima del centro, quindi la virata parte ~25 cm presto;
+        # dopo ~25 gradi il fronte supera arc_exit e la virata finirebbe con il robot
+        # ancora lungo la parete vecchia, girato di 25 gradi rispetto a lei. Seguendola, il
+        # controllore la riprendeva con un colpo dal lato opposto (+1.5-1.8 rad/s nelle
+        # bag del 9-10/12) e poi ripartiva una seconda virata. Finche' la parete seguita
+        # diverge (angolo di segno opposto alla virata, oltre arc_hold_angle) si continua
+        # l'arco: si finisce allineati alla parete nuova. Agli spigoli a 90 gradi a fine
+        # virata la parete vecchia e' gia' dietro e non cambia niente.
+        diverge = (turning_away and was_arc and ok
+                   and angle * self.turn_sign < -math.radians(p.arc_hold_angle_deg)
+                   and self.turned < p.max_search_yaw)
+        if self.phase != Phase.LOST and front >= p.front_stop and (front < arc_exit or diverge):
             if self.phase != Phase.TURN or self.turn_sign != -s:
                 self.phase, self.turn_sign, self.turned = Phase.TURN, -s, 0.0
-            R = max(p.turn_radius_min, front - p.d_ref)
+            R = (max(p.turn_radius_min, front - p.d_ref) if front < arc_exit
+                 else self.arc_R)                       # continuazione: stesso raggio
+            self.arc_R = R
+            self.arc_last = True
             v = p.v_turn
             omega = self.turn_sign * v / R
             self.turned += abs(omega) * dt
