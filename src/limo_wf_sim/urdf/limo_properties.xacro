@@ -262,58 +262,6 @@
         </gazebo>
     </xacro:macro>
 
-    <xacro:macro name="limo_depth_camera" params="parent_prefix frame_prefix *joint_pose">
-        <link name='${frame_prefix}_link'>
-            <pose>0 0 0 0 0 0</pose>
-            <inertial>
-                <mass value="0.1"/>
-                <origin xyz="0.0 0 0" rpy="0 0 0"/>
-                <inertia
-                    ixx="1e-6" ixy="0" ixz="0"
-                    iyy="1e-6" iyz="0"
-                    izz="1e-6"
-                />
-            </inertial>
-            <visual name='depth_camera_visual'>
-                <origin xyz="0 0 0" rpy="0 0 0"/>
-                <geometry>
-                    <box size="0.02 0.06 0.015"/>
-                </geometry>
-                <material name='depth_camera_material'>
-                    <color rgba="0.5 0.5 0.5 1.0" />
-                    <ambient>0.1 0.1 0.1 1</ambient>
-                    <diffuse>0.1 0.1 0.2 1</diffuse>
-                    <specular>0 0 0 0</specular>
-                    <emissive>0 0 0 1</emissive>
-                </material>
-            </visual>
-            <collision name='depth_camera_collision'>
-                <origin xyz="0 0 0" rpy="0 0 0"/>
-                <geometry>
-                    <box size="0.02 0.06 0.015"/>
-                </geometry>
-            </collision>
-
-        </link>
-    
-        <joint type="fixed" name="depth_camera_joint">
-            <xacro:insert_block name="joint_pose"/>
-            <child link="${frame_prefix}_link"/>
-            <parent link="${parent_prefix}"/>
-        </joint>
-        <link name="depth_link"></link>
-
-        <joint name="${frame_prefix}_to_camera_joint" type="fixed">
-            <origin xyz="0 0 0" rpy="${-M_PI/2} 0 ${-M_PI/2} "/>
-            <parent link="${frame_prefix}_link"/>
-            <child link="depth_link"/>
-          </joint>
-
-        <gazebo reference="${frame_prefix}_link">
-            <material>Gazebo/Yellow</material>
-        </gazebo>
-    </xacro:macro>
-
     <xacro:macro name="limo_imu" params="parent_prefix frame_prefix  *joint_pose">
         <link name='${frame_prefix}_link'>
             <pose>0 0 0 0 0 0</pose>

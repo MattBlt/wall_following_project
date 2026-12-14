@@ -11,11 +11,6 @@
     
     <!-- Controller configurations -->
     <xacro:gazebo_laser frame_prefix="laser" />
-    <!-- Depth camera tolta dal progetto (decisione con il relatore del 9/12/2026): il link
-         resta nel modello (la camera c'e' fisicamente), il sensore simulato no, cosi' Gazebo
-         non deve renderizzare la nuvola di punti a ogni passo.
-    <xacro:gazebo_depth_camera frame_prefix="depth_camera" />
-    -->
     <xacro:gazebo_imu frame_prefix="imu" />
 
 
