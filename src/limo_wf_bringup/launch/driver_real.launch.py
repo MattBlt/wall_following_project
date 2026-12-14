@@ -14,7 +14,7 @@
    Controllo a inizio sessione: robot parallelo alla parete, angle vicino a 0.
        ros2 launch limo_wf_bringup driver_real.launch.py laser_yaw_deg:=-9.5
 
-Il resto (base, LiDAR YDLIDAR, TF statici di camera e IMU) e' identico all'originale,
+Il resto (base, LiDAR YDLIDAR, TF statico dell'IMU) e' identico all'originale,
 che non viene modificato: il robot e' condiviso.
 """
 import math
@@ -37,7 +37,6 @@ def launch_setup(context, *args, **kwargs):
     laser_yaw = math.radians(float(LaunchConfiguration('laser_yaw_deg').perform(context)))
     return [
         static_tf('base_link_to_laser_link', 0.18, 0, 0.0, laser_yaw, 'base_link', 'laser_link'),
-        static_tf('base_link_to_camera_link', 0.18, 0, 0.18, 0.0, 'base_link', 'camera_link'),
         static_tf('base_link_to_imu_link', 0, 0, 0, 0.0, 'base_link', 'imu_link'),
     ]
 
