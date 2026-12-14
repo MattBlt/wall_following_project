@@ -1,3 +1,6 @@
+"""Geometria del rilevamento della parete: scansione LiDAR -> punti, segmentazione
+e fit di rette, scelta e inseguimento della parete (WallTracker), distanza frontale
+e riferimento di controllo. Senza ROS: lo usano il nodo e gli script di analisi."""
 from __future__ import annotations
 
 import math
