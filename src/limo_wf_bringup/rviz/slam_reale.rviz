@@ -82,10 +82,6 @@ Visualization Manager:
         Value: true
       base_link:
         Value: true
-      depth_camera_link:
-        Value: true
-      depth_link:
-        Value: true
       front_left_wheel_link:
         Value: true
       front_right_wheel_link:
@@ -112,8 +108,6 @@ Visualization Manager:
         odom: null
         base_link:
           base_footprint: {}
-          depth_camera_link:
-            depth_link: {}
           front_left_wheel_link: {}
           front_right_wheel_link: {}
           imu_link: {}
