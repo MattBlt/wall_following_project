@@ -25,9 +25,10 @@ setup(
     entry_points={
         'console_scripts': [
             'wall_detection = limo_wf.wall_detection_node:main',
-            'local_grid = limo_wf.local_grid_node:main',
             'wall_follow_controller = limo_wf.wall_follow_controller_node:main',
-            'return_to_start = limo_wf.return_to_start_node:main',
+            'homing = limo_wf.homing_node:main',
+            'tastiera = limo_wf.tastiera_node:main',
+            'odom_icr = limo_wf.odom_icr_node:main',
             'lap_counter = limo_wf.lap_counter_node:main',
         ],
     },
