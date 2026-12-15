@@ -3,8 +3,8 @@
 # Esegue una serie di prove di wall following a velocita' nominali diverse,
 # ripetute piu' volte, per la ripetibilita' del giro (fase 1).
 #
-#   ./run_wf.sh 0.2 0.4 0.6
-#   RIPETIZIONI=1 GIRI=1 ./run_wf.sh 0.6      # prova corta
+#   script/run_wf.sh 0.2 0.4 0.6
+#   RIPETIZIONI=1 GIRI=1 script/run_wf.sh 0.6      # prova corta
 #
 # Per ogni velocita' e ripetizione: sim pulita (headless), attesa del primo
 # messaggio vero su /wall_info, controllo che nessun processo sia sopravvissuto

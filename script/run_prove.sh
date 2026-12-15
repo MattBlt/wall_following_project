@@ -3,7 +3,7 @@
 # Esegue una serie di prove del quadrato con seed diversi, per la
 # ripetibilita' della deriva odometrica (criterio di uscita fase 0).
 #
-#   ./run_prove.sh 1 2 3 4 5
+#   script/run_prove.sh 1 2 3 4 5
 #
 # Per ogni seed: sim pulita (headless), attesa del primo messaggio vero
 # su /odom_noisy, controllo che nessun processo sia sopravvissuto alla pulizia,

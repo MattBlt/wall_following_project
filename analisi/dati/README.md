@@ -42,7 +42,7 @@ dati/
 conviene dare subito la cartella giusta:
 
 ```bash
-DATI=analisi/dati/fase1_wall_following/campagna_2026-12-xx ./run_wf.sh 0.2 0.4 0.6
+DATI=analisi/dati/fase1_wall_following/campagna_2026-12-xx script/run_wf.sh 0.2 0.4 0.6
 ```
 
 `criterio_uscita.py` scrive il riepilogo nella cartella madre della prima prova, quindi con le
@@ -67,5 +67,5 @@ I `RAPPORTO.md` e lo storico citano ancora i percorsi di prima.
 Per rigiocare il dataset in SLAM dopo il riordino:
 
 ```bash
-./run_slam.sh base analisi/dati/fase3_slam/dataset/wf_v040_0*/
+script/run_slam.sh base analisi/dati/fase3_slam/dataset/wf_v040_0*/
 ```

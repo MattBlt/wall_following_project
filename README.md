@@ -90,3 +90,7 @@ Gli script di analisi dei dati delle prove sono in `analisi/` e si eseguono con 
 ## Tesi
 
 Il testo della tesi (LaTeX) e' in `tesi/` (`tesi.tex`, `tesi.bib`).
+
+## Script di prova
+
+Gli script batch (`run_wf.sh`, `run_slam.sh`, `run_prove.sh`, `run_homing.sh`) sono in `script/` e si lanciano dalla radice del workspace, ad esempio `script/run_wf.sh 0.2 0.4 0.6`.

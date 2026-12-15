@@ -5,10 +5,10 @@
 # /scan, la TF (odom -> base_link dell'EKF, statiche del robot) e /clock; slam_toolbox
 # calcola map -> odom e /map, che si registrano in una bag d'uscita.
 #
-#   ./run_slam.sh base analisi/dati/wf_v040_01
-#   ./run_slam.sh chiusura_off analisi/dati/wf_v040_0*
-#   RATE=2 ./run_slam.sh base analisi/dati/wf_v040_01      # riproduzione a 2x
-#   EKF=noicr ./run_slam.sh base analisi/dati/wf_v040_01   # EKF rifatto, senza odom_icr
+#   script/run_slam.sh base analisi/dati/wf_v040_01
+#   script/run_slam.sh chiusura_off analisi/dati/wf_v040_0*
+#   RATE=2 script/run_slam.sh base analisi/dati/wf_v040_01      # riproduzione a 2x
+#   EKF=noicr script/run_slam.sh base analisi/dati/wf_v040_01   # EKF rifatto, senza odom_icr
 #
 # EKF=icr|noicr: l'EKF gira di nuovo durante il replay sui sensori registrati
 # (/odom_noisy, /imu_noisy), con o senza odom_icr; la TF odom -> base_link della bag

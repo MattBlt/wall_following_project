@@ -21,15 +21,13 @@ __pycache__/
 *~
 .DS_Store
 
-architettura_tesi_wall_following_slam_finale.png
+documenti/
 
 *.md
 !README.md
 !analisi/README.md
 !analisi/banco/README.md
 # --- materiale non nostro e appunti
-Closed_loop_smooth_steering_of_unicycle-like_vehicles.pdf
-ricognizione.txt
 
 # --- prodotti di compilazione LaTeX
 tesi/*.aux
