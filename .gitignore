@@ -5,7 +5,8 @@ log/
 
 # --- dati delle prove: bag, log, CSV e figure generate
 # (si rigenerano dalle bag; le bag si salvano a parte, non in git)
-analisi/dati/
+analisi/dati/*
+!analisi/dati/README.md
 
 # --- ambiente Python di uv (si ricrea con uv sync)
 analisi/.venv/
@@ -23,6 +24,25 @@ __pycache__/
 architettura_tesi_wall_following_slam_finale.png
 
 *.md
+!README.md
+!analisi/README.md
+!analisi/banco/README.md
 # --- materiale non nostro e appunti
 Closed_loop_smooth_steering_of_unicycle-like_vehicles.pdf
 ricognizione.txt
+
+# --- prodotti di compilazione LaTeX
+tesi/*.aux
+tesi/*.log
+tesi/*.out
+tesi/*.toc
+tesi/*.synctex.gz
+tesi/*.fdb_latexmk
+tesi/*.fls
+tesi/*.bbl
+tesi/*.blg
+
+# --- bag registrate fuori da analisi/dati/
+rosbag2_*/
+*.db3
+*.mcap
