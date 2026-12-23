@@ -1,11 +1,10 @@
 """Robot reale: wall following + EKF + SLAM + conteggio giri, tutto acceso di default.
-Il bringup del costruttore si lancia a parte; RViz sul PC con rviz.launch.py.
+Il driver si lancia a parte (driver_real.launch.py); RViz sul PC con rviz.launch.py.
 
     ros2 launch limo_wf_bringup real.launch.py laps:=3              # 3 giri, poi homing
     ros2 launch limo_wf_bringup real.launch.py laps:=3 homing:=false
     ros2 run limo_wf tastiera                                        # (sul PC) H = homing
     ros2 launch limo_wf_bringup real.launch.py slam:=false ekf:=false
-    ros2 launch limo_wf_bringup real.launch.py laser_yaw_offset_deg:=-9.5
 """
 import os
 
@@ -24,10 +23,10 @@ def generate_launch_description():
         DeclareLaunchArgument('use_sim_time', default_value='false'),
         DeclareLaunchArgument('laps', default_value='0'),
         DeclareLaunchArgument('homing', default_value='true'),
-        # Calibrazione del LiDAR del LIMO di laboratorio (3/12/2026): a robot parallelo
-        # alla parete angle valeva +0.155 rad, quindi -8.9 gradi. Da ricontrollare a
-        # inizio sessione: robot parallelo alla parete, angle su /wall_info vicino a 0.
-        DeclareLaunchArgument('laser_yaw_offset_deg', default_value='-8.9'),
+        # Correzione aggiuntiva dello yaw del LiDAR, sommata a quello del TF. Default 0: la
+        # calibrazione sta nel TF di driver_real.launch.py (laser_yaw_deg). Fino al 16/12 qui
+        # c'era -8.9, che con il TF calibrato di driver_real si sarebbe applicato due volte.
+        DeclareLaunchArgument('laser_yaw_offset_deg', default_value='0.0'),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(
                 os.path.join(bringup, 'launch', 'wall_following.launch.py')),

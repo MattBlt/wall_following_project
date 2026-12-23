@@ -16,7 +16,12 @@ frames:
     map:                map
     laser:              laser_link
 
-# Parametri della piattaforma, stimati dalle bag del laboratorio (giro_slam_01/02, 3/12):
+# Robot (dal 16/12/2026): LIMO Pro con Humble in distrobox, LiDAR T-mini Plus su laser_link,
+# IMU su imu_link (driver_real.launch.py).
+#
+# Parametri della piattaforma, stimati dalle bag del laboratorio (giro_slam_01/02, 3/12)
+# sull'ALTRA LIMO Pro (stesso modello): valori di partenza, da rimisurare su questa.
+# yaw_yield viene comunque stimato in linea dal giroscopio.
 # resa e ritardo da /cmd_vel contro il giroscopio, icr_x con ICP fra scansioni
 # successive. Stime da confermare con una prova dedicata (vedi analisi/banco/README.md).
 robot:
