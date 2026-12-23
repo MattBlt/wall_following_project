@@ -23,6 +23,9 @@ __pycache__/
 
 documenti/
 
+# --- configurazione personale del laboratorio (rete, DDS, ambiente): solo in locale
+lab/
+
 *.md
 !README.md
 !analisi/README.md

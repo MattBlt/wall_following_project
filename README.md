@@ -57,7 +57,7 @@ Esempio: `ros2 launch limo_wf_bringup sim.launch.py laps:=3 homing:=false`.
    ros2 launch limo_wf_bringup real.launch.py laps:=3
    ```
    Argomenti: `laps`, `homing`, `ekf`, `slam`, `use_sim_time` (default `false`),
-   `laser_yaw_offset_deg` (default `-8.9`; resta `0` se la correzione e' gia' nel driver).
+   `laser_yaw_offset_deg` (default `0`: la calibrazione del LiDAR sta in `laser_yaw_deg` di `driver_real`).
 5. Sul PC (stessa rete ROS), RViz:
    ```bash
    ros2 launch limo_wf_bringup rviz.launch.py
